@@ -93,12 +93,7 @@ class _DetailDocumentScreenState extends State<DetailDocumentScreen>
     _presenter.fetchDocumentDetail(widget.documentId);
   }
 
-  // ⚡ FIX: sebelumnya bagian ini strip info 'Z'/'+00:00' lalu bikin ulang
-  // DateTime dari angka jam UTC mentah TANPA convert -> hasilnya jam UTC
-  // (mis. 04:45) ditampilkan seolah itu jam WIB, padahal seharusnya 11:45 WIB.
-  // Sekarang cukup pakai .toLocal() yang benar-benar convert UTC -> waktu lokal
-  // device (WIB), sama seperti yang dipakai di Edit Dokumen & notification
-  // presenter yang sudah diperbaiki sebelumnya.
+  // ⚡ FIX: Gunakan .toLocal() agar jam yang ditampilkan adalah WIB
   String _formatDeadline(dynamic deadlineInput) {
     if (deadlineInput == null) return '-';
     String deadlineStr = deadlineInput.toString();
@@ -123,7 +118,6 @@ class _DetailDocumentScreenState extends State<DetailDocumentScreen>
 
     final doc = _document!;
 
-    // ⚡ HITUNG KURANG BAYAR
     double totalDibayarKlien = doc.totalPemohon;
     double kurangBayar = doc.kesepakatanBiaya - totalDibayarKlien;
     if (kurangBayar < 0) kurangBayar = 0;
@@ -150,7 +144,6 @@ class _DetailDocumentScreenState extends State<DetailDocumentScreen>
                 ],
               ),
               const SizedBox(height: 20),
-
               Text(
                 "Progress Dokumen",
                 style: GoogleFonts.comfortaa(
@@ -250,39 +243,6 @@ class _DetailDocumentScreenState extends State<DetailDocumentScreen>
               ),
               const SizedBox(height: 30),
 
-              // ===== RINCIAN BIAYA PROSES (⚡ TAMBAHAN) =====
-              // Catatan rincian biaya per proses saja — TIDAK ikut dihitung
-              // ke Total Pemohon / Total Pengeluaran / Kurang Bayar manapun.
-              if (doc.processDetails.isNotEmpty) ...[
-                Text(
-                  "Rincian Biaya Proses",
-                  style: GoogleFonts.comfortaa(
-                    fontSize: 18,
-                    fontWeight: FontWeight.bold,
-                    color: Theme.of(context).textTheme.titleLarge?.color,
-                  ),
-                ),
-                const SizedBox(height: 8),
-                Card(
-                  elevation: 2,
-                  color: Theme.of(context).cardColor,
-                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
-                  child: Padding(
-                    padding: const EdgeInsets.all(16),
-                    child: Column(
-                      children: doc.processDetails
-                          .map((item) => _buildItem(
-                                context,
-                                item.proses,
-                                _rupiah.format(item.amount),
-                              ))
-                          .toList(),
-                    ),
-                  ),
-                ),
-                const SizedBox(height: 30),
-              ],
-
               // ===== RINCIAN KEUANGAN =====
               Row(
                 mainAxisAlignment: MainAxisAlignment.spaceBetween,
@@ -312,7 +272,6 @@ class _DetailDocumentScreenState extends State<DetailDocumentScreen>
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      // 1. UANG MASUK DARI PEMOHON
                       Text("Uang Masuk dari Pemohon", style: TextStyle(fontWeight: FontWeight.bold, color: Theme.of(context).textTheme.bodyLarge?.color)),
                       const SizedBox(height: 6),
                       _buildItem(context, "Uang Muka", "${doc.uangMukaTanggal ?? '-'} • ${_rupiah.format(doc.uangMukaJumlah)}"),
@@ -321,7 +280,6 @@ class _DetailDocumentScreenState extends State<DetailDocumentScreen>
                       ],
                       _summaryRow(context, "Total Uang Masuk Pemohon", totalDibayarKlien, isBold: true),
 
-                      // 2. KESEPAKATAN BIAYA & KURANG BAYAR
                       const Divider(height: 32),
                       Text("Pembayaran Klien", style: TextStyle(fontWeight: FontWeight.bold, color: Theme.of(context).textTheme.bodyLarge?.color)),
                       const SizedBox(height: 6),
@@ -341,7 +299,6 @@ class _DetailDocumentScreenState extends State<DetailDocumentScreen>
                         ),
                       ),
 
-                      // 3. PENGELUARAN OPERASIONAL (DIKEMBALIKAN)
                       if (doc.expenses.isNotEmpty) ...[
                         const Divider(height: 32),
                         Text("Pengeluaran Operasional", style: TextStyle(fontWeight: FontWeight.bold, color: Theme.of(context).textTheme.bodyLarge?.color)),
@@ -418,12 +375,18 @@ class _DetailDocumentScreenState extends State<DetailDocumentScreen>
     );
   }
 
+  // ⚡ FIX: Status baru masuk ke step 1 (Lingkaran Proses menyala)
   Widget _buildProgress(BuildContext context, DocumentModel doc) {
     final primary = Theme.of(context).colorScheme.primary;
     final inactiveColor = Theme.of(context).dividerColor;
 
     int step = 0;
-    if (doc.status == "Diproses") step = 1;
+    if (doc.status == "Diproses" || 
+        doc.status == "Menunggu Dokumen" || 
+        doc.status == "Proses Instansi" || 
+        doc.status == "Menunggu Tanda Tangan") {
+      step = 1;
+    }
     if (doc.status == "Selesai") step = 2;
 
     return Row(

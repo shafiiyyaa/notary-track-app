@@ -34,9 +34,14 @@ class DocumentListScreenState extends State<DocumentListScreen>
     'Waarmerking',
     'Legalisasi',
   ];
+  
+  // ⚡ TAMBAHAN: Status baru dimasukkan ke filter
   final List<String> _statusList = [
     'Belum Diproses',
     'Diproses',
+    'Menunggu Dokumen',
+    'Proses Instansi',
+    'Menunggu Tanda Tangan',
     'Tertunda',
     'Batal',
     'Selesai',
@@ -99,9 +104,7 @@ class DocumentListScreenState extends State<DocumentListScreen>
   @override
   void onDocumentsError(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(
-      context,
-    ).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 
   // ⚡ FIX: Konversi ke local time (WIB) sebelum dipakai untuk filter & sorting
@@ -204,7 +207,6 @@ class DocumentListScreenState extends State<DocumentListScreen>
                     ),
                   ),
                   const SizedBox(height: 20),
-
                   _buildFilterDropdown<String>(
                     context: context,
                     hint: 'Semua Kategori',
@@ -214,7 +216,6 @@ class DocumentListScreenState extends State<DocumentListScreen>
                         setSheetState(() => tempKategori = value),
                   ),
                   const SizedBox(height: 12),
-
                   _buildFilterDropdown<String>(
                     context: context,
                     hint: 'Semua Status',
@@ -224,7 +225,6 @@ class DocumentListScreenState extends State<DocumentListScreen>
                         setSheetState(() => tempStatus = value),
                   ),
                   const SizedBox(height: 12),
-
                   _buildFilterDropdown<int>(
                     context: context,
                     hint: 'Semua Bulan',
@@ -235,7 +235,6 @@ class DocumentListScreenState extends State<DocumentListScreen>
                         setSheetState(() => tempBulan = value),
                   ),
                   const SizedBox(height: 12),
-
                   _buildFilterDropdown<String>(
                     context: context,
                     hint: 'Semua Tahun',
@@ -245,15 +244,12 @@ class DocumentListScreenState extends State<DocumentListScreen>
                         setSheetState(() => tempTahun = value),
                   ),
                   const SizedBox(height: 24),
-
                   Row(
                     children: [
                       Expanded(
                         child: ElevatedButton(
                           style: ElevatedButton.styleFrom(
-                            backgroundColor: Theme.of(
-                              context,
-                            ).colorScheme.primary,
+                            backgroundColor: Theme.of(context).colorScheme.primary,
                             foregroundColor: Colors.white,
                             padding: const EdgeInsets.symmetric(vertical: 14),
                             shape: RoundedRectangleBorder(
@@ -363,7 +359,6 @@ class DocumentListScreenState extends State<DocumentListScreen>
                 ),
               ),
               const SizedBox(height: 16),
-
               Row(
                 children: [
                   Expanded(
@@ -395,9 +390,7 @@ class DocumentListScreenState extends State<DocumentListScreen>
                             padding: const EdgeInsets.all(14),
                             child: Icon(
                               Icons.filter_list,
-                              color: Theme.of(
-                                context,
-                              ).textTheme.bodyLarge?.color,
+                              color: Theme.of(context).textTheme.bodyLarge?.color,
                             ),
                           ),
                         ),
@@ -413,9 +406,7 @@ class DocumentListScreenState extends State<DocumentListScreen>
                               color: Theme.of(context).colorScheme.primary,
                               shape: BoxShape.circle,
                               border: Border.all(
-                                color: Theme.of(
-                                  context,
-                                ).scaffoldBackgroundColor,
+                                color: Theme.of(context).scaffoldBackgroundColor,
                                 width: 2,
                               ),
                             ),
@@ -425,19 +416,14 @@ class DocumentListScreenState extends State<DocumentListScreen>
                   ),
                 ],
               ),
-
               if (_hasActiveFilter)
                 Align(
                   alignment: Alignment.centerRight,
                   child: TextButton(
                     onPressed: _resetFilter,
-                    child: const Text(
-                      'Reset Filter',
-                      style: TextStyle(fontSize: 12),
-                    ),
+                    child: const Text('Reset Filter', style: TextStyle(fontSize: 12)),
                   ),
                 ),
-
               const SizedBox(height: 8),
               Align(
                 alignment: Alignment.centerLeft,
@@ -445,41 +431,38 @@ class DocumentListScreenState extends State<DocumentListScreen>
                   'Menampilkan ${filtered.length} dari ${_documentList.length} pekerjaan',
                   style: TextStyle(
                     fontSize: 12,
-                    color: Theme.of(
-                      context,
-                    ).textTheme.bodyMedium?.color?.withOpacity(0.6),
+                    color: Theme.of(context).textTheme.bodyMedium?.color?.withOpacity(0.6),
                   ),
                 ),
               ),
               const SizedBox(height: 12),
-
               Expanded(
                 child: _isLoading
                     ? const Center(child: CircularProgressIndicator())
                     : filtered.isEmpty
-                    ? Center(
-                        child: Text(
-                          _documentList.isEmpty
-                              ? 'Belum ada dokumen'
-                              : 'Tidak ada pekerjaan yang cocok dengan filter',
-                          textAlign: TextAlign.center,
-                          style: TextStyle(
-                            color: Theme.of(
-                              context,
-                            ).textTheme.bodyMedium?.color?.withOpacity(0.6),
+                        ? Center(
+                            child: Text(
+                              _documentList.isEmpty
+                                  ? 'Belum ada dokumen'
+                                  : 'Tidak ada pekerjaan yang cocok dengan filter',
+                              textAlign: TextAlign.center,
+                              style: TextStyle(
+                                color: Theme.of(context).textTheme.bodyMedium?.color?.withOpacity(0.6),
+                              ),
+                            ),
+                          )
+                        : RefreshIndicator(
+                            onRefresh: () => _presenter.fetchAllDocuments(),
+                            child: ListView.builder(
+                              // ⚡ FIX: Tambahkan padding bawah agar tidak nabrak tombol navigasi
+                              padding: const EdgeInsets.only(bottom: 80),
+                              itemCount: filtered.length,
+                              itemBuilder: (context, index) {
+                                final doc = filtered[index];
+                                return _buildDocCard(context, doc);
+                              },
+                            ),
                           ),
-                        ),
-                      )
-                    : RefreshIndicator(
-                        onRefresh: () => _presenter.fetchAllDocuments(),
-                        child: ListView.builder(
-                          itemCount: filtered.length,
-                          itemBuilder: (context, index) {
-                            final doc = filtered[index];
-                            return _buildDocCard(context, doc);
-                          },
-                        ),
-                      ),
               ),
             ],
           ),
@@ -489,8 +472,14 @@ class DocumentListScreenState extends State<DocumentListScreen>
   }
 
   Widget _buildDocCard(BuildContext context, DocumentModel doc) {
+    // ⚡ FIX: Status baru di-set warnanya sama kayak "Diproses"
     Color statusColor = AppColors.statusBelumProses;
-    if (doc.status == 'Diproses') statusColor = AppColors.statusDiproses;
+    if (doc.status == 'Diproses' || 
+        doc.status == 'Menunggu Dokumen' || 
+        doc.status == 'Proses Instansi' || 
+        doc.status == 'Menunggu Tanda Tangan') {
+      statusColor = AppColors.statusDiproses;
+    }
     if (doc.status == 'Tertunda') statusColor = AppColors.statusTertunda;
     if (doc.status == 'Batal') statusColor = AppColors.statusBatal;
     if (doc.status == 'Selesai') statusColor = AppColors.statusSelesai;
@@ -526,9 +515,7 @@ class DocumentListScreenState extends State<DocumentListScreen>
             CircleAvatar(
               backgroundColor: Theme.of(context).dividerColor,
               child: Icon(
-                doc.isLate
-                    ? Icons.warning_amber_rounded
-                    : Icons.article_outlined,
+                doc.isLate ? Icons.warning_amber_rounded : Icons.article_outlined,
                 color: doc.isLate
                     ? Colors.red.shade700
                     : Theme.of(context).textTheme.bodyLarge?.color,
@@ -561,24 +548,17 @@ class DocumentListScreenState extends State<DocumentListScreen>
                     style: TextStyle(
                       color: doc.isLate
                           ? Colors.red.shade700
-                          : Theme.of(
-                              context,
-                            ).textTheme.bodyMedium?.color?.withOpacity(0.6),
+                          : Theme.of(context).textTheme.bodyMedium?.color?.withOpacity(0.6),
                       fontSize: 13,
                       height: 1.4,
-                      fontWeight: doc.isLate
-                          ? FontWeight.bold
-                          : FontWeight.normal,
+                      fontWeight: doc.isLate ? FontWeight.bold : FontWeight.normal,
                     ),
                   ),
                   const SizedBox(height: 10),
                   Row(
                     children: [
                       Container(
-                        padding: const EdgeInsets.symmetric(
-                          horizontal: 12,
-                          vertical: 4,
-                        ),
+                        padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                         decoration: BoxDecoration(
                           color: statusColor,
                           borderRadius: BorderRadius.circular(12),
@@ -595,10 +575,7 @@ class DocumentListScreenState extends State<DocumentListScreen>
                       if (doc.isLate) ...[
                         const SizedBox(width: 8),
                         Container(
-                          padding: const EdgeInsets.symmetric(
-                            horizontal: 12,
-                            vertical: 4,
-                          ),
+                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                           decoration: BoxDecoration(
                             color: Colors.red.shade700,
                             borderRadius: BorderRadius.circular(12),

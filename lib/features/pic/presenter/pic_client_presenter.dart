@@ -20,13 +20,26 @@ class PicClientPresenter {
           .order('name');
       final staffList = List<Map<String, dynamic>>.from(staffData);
 
-      final docData = await _supabase.from('documents').select('staff_id');
+      // ⚡ AMBIL DOKUMEN + RELASI TAHAPAN (document_process_details)
+      final docData = await _supabase
+          .from('documents')
+          .select('staff_id, document_process_details(id)');
       final docs = List<Map<String, dynamic>>.from(docData);
 
-      final counts = <String, int>{};
+      final jobCounts = <String, int>{};
+      final processCounts = <String, int>{};
+
       for (final d in docs) {
         final sid = d['staff_id']?.toString();
-        if (sid != null) counts[sid] = (counts[sid] ?? 0) + 1;
+        if (sid != null) {
+          jobCounts[sid] = (jobCounts[sid] ?? 0) + 1;
+          
+          // Hitung jumlah tahapan
+          final processList = d['document_process_details'] as List?;
+          if (processList != null) {
+            processCounts[sid] = (processCounts[sid] ?? 0) + processList.length;
+          }
+        }
       }
 
       final result = staffList.map((s) {
@@ -36,7 +49,8 @@ class PicClientPresenter {
           name: s['name'] ?? '',
           username: s['username'] ?? '',
           password: s['password'] ?? '',
-          jobCount: counts[id] ?? 0,
+          jobCount: jobCounts[id] ?? 0,
+          processCount: processCounts[id] ?? 0, // ⚡ KIRIM HITUNGAN TAHAPAN
         );
       }).toList();
 
@@ -79,7 +93,6 @@ class PicClientPresenter {
     }
   }
 
-  // ⚡ DITAMBAHKAN: Parameter username & password
   Future<void> updateStaff({
     required String id,
     required String name,
@@ -141,13 +154,25 @@ class PicClientPresenter {
           .order('name');
       final clientList = List<Map<String, dynamic>>.from(clientData);
 
-      final docData = await _supabase.from('documents').select('client_id');
+      // ⚡ AMBIL DOKUMEN + RELASI TAHAPAN
+      final docData = await _supabase
+          .from('documents')
+          .select('client_id, document_process_details(id)');
       final docs = List<Map<String, dynamic>>.from(docData);
 
-      final counts = <String, int>{};
+      final jobCounts = <String, int>{};
+      final processCounts = <String, int>{};
+
       for (final d in docs) {
         final cid = d['client_id']?.toString();
-        if (cid != null) counts[cid] = (counts[cid] ?? 0) + 1;
+        if (cid != null) {
+          jobCounts[cid] = (jobCounts[cid] ?? 0) + 1;
+          
+          final processList = d['document_process_details'] as List?;
+          if (processList != null) {
+            processCounts[cid] = (processCounts[cid] ?? 0) + processList.length;
+          }
+        }
       }
 
       final result = clientList.map((c) {
@@ -157,7 +182,8 @@ class PicClientPresenter {
           name: c['name'] ?? '',
           username: c['username'] ?? '',
           password: c['password'] ?? '',
-          jobCount: counts[id] ?? 0,
+          jobCount: jobCounts[id] ?? 0,
+          processCount: processCounts[id] ?? 0, // ⚡ KIRIM HITUNGAN TAHAPAN
         );
       }).toList();
 
