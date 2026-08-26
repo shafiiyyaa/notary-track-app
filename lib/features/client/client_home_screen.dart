@@ -44,7 +44,6 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
     }
 
     try {
-      // 1. Fetch documents utama
       final response = await _supabase
           .from('documents')
           .select('*, document_types(name), staff(name)')
@@ -53,7 +52,6 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
 
       final documents = List<Map<String, dynamic>>.from(response);
 
-      // 2. Fetch SEMUA income_details untuk dokumen2 klien ini SEKALI saja (efficient)
       final docIds = documents.map((d) => d['id'].toString()).toList();
       Map<String, double> incomeByDoc = {};
 
@@ -70,7 +68,6 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
         }
       }
 
-      // 3. Inject total income tambahan ke setiap map dokumen
       for (var doc in documents) {
         final docId = doc['id'].toString();
         doc['_extra_income'] = incomeByDoc[docId] ?? 0.0;
@@ -82,7 +79,7 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
         _isLoading = false;
       });
     } catch (e) {
-      print("ERROR FETCH CLIENT DOCS: $e");
+      debugPrint("ERROR FETCH CLIENT DOCS: $e");
       if (!mounted) return;
       setState(() => _isLoading = false);
     }
@@ -98,14 +95,14 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
   DateTime _parseTz(dynamic input) {
     if (input == null) return DateTime.now();
     String str = input.toString();
-    DateTime dt = DateTime.parse(str);
-    if (str.contains('Z') || str.contains('+00:00')) {
-      return DateTime(dt.year, dt.month, dt.day, dt.hour, dt.minute, dt.second);
+    if (str.isEmpty) return DateTime.now();
+    try {
+      return DateTime.parse(str).toLocal();
+    } catch (_) {
+      return DateTime.now();
     }
-    return dt;
   }
 
-  // ⚡ UBAH FORMAT: Tanggal di atas, Jam AM/PM di bawah
   String _formatDeadline(dynamic deadlineInput) {
     if (deadlineInput == null) return '-';
     String str = deadlineInput.toString();
@@ -113,11 +110,8 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
     try {
       DateTime dt = _parseTz(str);
       String dateStr = DateFormat('dd MMM yyyy', 'id_ID').format(dt);
-      String timeStr = DateFormat(
-        'hh.mm a',
-        'en_US',
-      ).format(dt); // Format 09.45 PM
-      return '$dateStr\n$timeStr'; // Pakai \n agar turun ke bawah
+      String timeStr = DateFormat('hh.mm a', 'en_US').format(dt);
+      return '$dateStr\n$timeStr';
     } catch (e) {
       return str;
     }
@@ -244,34 +238,24 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
                               style: GoogleFonts.comfortaa(
                                 fontSize: 16,
                                 fontWeight: FontWeight.bold,
-                                color: Theme.of(
-                                  context,
-                                ).textTheme.titleLarge?.color,
+                                color: Theme.of(context).textTheme.titleLarge?.color,
                               ),
                             ),
                             const SizedBox(height: 12),
-
                             _myDocuments.isEmpty
-                                ? const Center(
-                                    child: Text('Belum ada dokumen untuk Anda'),
-                                  )
+                                ? const Center(child: Text('Belum ada dokumen untuk Anda'))
                                 : ListView.builder(
                                     shrinkWrap: true,
-                                    physics:
-                                        const NeverScrollableScrollPhysics(),
+                                    physics: const NeverScrollableScrollPhysics(),
                                     itemCount: _myDocuments.length,
                                     itemBuilder: (context, index) {
                                       final doc = _myDocuments[index];
-                                      final docType =
-                                          doc['document_types']?['name'] ??
-                                          'Dokumen';
-                                      final status =
-                                          doc['status'] ?? 'Belum Diproses';
+                                      final docType = doc['document_types']?['name'] ?? 'Dokumen';
+                                      final status = doc['status'] ?? 'Belum Diproses';
                                       final docId = doc['id'].toString();
 
                                       bool isLate = false;
-                                      if (status != 'Selesai' &&
-                                          status != 'Batal') {
+                                      if (status != 'Selesai' && status != 'Batal') {
                                         final deadlineStr = doc['deadline'];
                                         if (deadlineStr != null) {
                                           DateTime dt = _parseTz(deadlineStr);
@@ -280,171 +264,93 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
                                           }
                                         }
                                       }
-                                      final displayStatus = isLate
-                                          ? 'Terlambat'
-                                          : status;
+                                      final displayStatus = isLate ? 'Terlambat' : status;
 
-                                      final kesepakatan =
-                                          (doc['kesepakatan_biaya'] as num?)
-                                              ?.toDouble() ??
-                                          0;
-                                      final uangMuka =
-                                          (doc['uang_muka_jumlah'] as num?)
-                                              ?.toDouble() ??
-                                          0;
-                                      final tambahan =
-                                          (doc['tambahan_jumlah'] as num?)
-                                              ?.toDouble() ??
-                                          0;
-                                      final extraIncome =
-                                          (doc['_extra_income'] as num?)
-                                              ?.toDouble() ??
-                                          0;
-                                      final totalDibayar =
-                                          uangMuka + tambahan + extraIncome;
-                                      final sisaTagihan =
-                                          kesepakatan - totalDibayar;
+                                      final kesepakatan = (doc['kesepakatan_biaya'] as num?)?.toDouble() ?? 0;
+                                      final uangMuka = (doc['uang_muka_jumlah'] as num?)?.toDouble() ?? 0;
+                                      final tambahan = (doc['tambahan_jumlah'] as num?)?.toDouble() ?? 0;
+                                      final extraIncome = (doc['_extra_income'] as num?)?.toDouble() ?? 0;
+                                      final totalDibayar = uangMuka + tambahan + extraIncome;
+                                      final sisaTagihan = kesepakatan - totalDibayar;
 
-                                      Color statusColor =
-                                          AppColors.statusBelumProses;
-                                      if (displayStatus == 'Diproses') {
-                                        statusColor = AppColors.statusDiproses;
-                                      }
-                                      if (displayStatus == 'Selesai') {
-                                        statusColor = AppColors.statusSelesai;
-                                      }
-                                      if (displayStatus == 'Tertunda') {
-                                        statusColor = AppColors.statusTertunda;
-                                      }
-                                      if (displayStatus == 'Batal') {
-                                        statusColor = AppColors.statusBatal;
-                                      }
-                                      if (displayStatus == 'Terlambat') {
-                                        statusColor = Colors.red.shade700;
-                                      }
+                                      Color statusColor = AppColors.statusBelumProses;
+                                      if (displayStatus == 'Diproses') statusColor = AppColors.statusDiproses;
+                                      if (displayStatus == 'Selesai') statusColor = AppColors.statusSelesai;
+                                      if (displayStatus == 'Tertunda') statusColor = AppColors.statusTertunda;
+                                      if (displayStatus == 'Batal') statusColor = AppColors.statusBatal;
+                                      if (displayStatus == 'Terlambat') statusColor = Colors.red.shade700;
 
                                       return InkWell(
                                         onTap: () {
                                           Navigator.push(
                                             context,
                                             MaterialPageRoute(
-                                              builder: (context) =>
-                                                  DetailDocumentScreen(
-                                                    documentId: docId,
-                                                    userRole: 'Klien',
-                                                  ),
+                                              builder: (context) => DetailDocumentScreen(
+                                                documentId: docId,
+                                                userRole: 'Klien',
+                                              ),
                                             ),
                                           );
                                         },
                                         borderRadius: BorderRadius.circular(24),
                                         child: Container(
-                                          margin: const EdgeInsets.only(
-                                            bottom: 16,
-                                          ),
+                                          margin: const EdgeInsets.only(bottom: 16),
                                           padding: const EdgeInsets.all(16),
                                           decoration: BoxDecoration(
                                             color: Theme.of(context).cardColor,
-                                            borderRadius: BorderRadius.circular(
-                                              24,
-                                            ),
+                                            borderRadius: BorderRadius.circular(24),
                                             border: Border.all(
                                               color: isLate
-                                                  ? Colors.red.shade700
-                                                        .withOpacity(0.5)
+                                                  ? Colors.red.shade700.withValues(alpha: 0.5)
                                                   : Colors.transparent,
                                               width: 1.5,
                                             ),
                                           ),
                                           child: Column(
-                                            crossAxisAlignment:
-                                                CrossAxisAlignment.start,
+                                            crossAxisAlignment: CrossAxisAlignment.start,
                                             children: [
                                               Row(
                                                 children: [
                                                   CircleAvatar(
-                                                    backgroundColor: Theme.of(
-                                                      context,
-                                                    ).dividerColor,
+                                                    backgroundColor: Theme.of(context).dividerColor,
                                                     child: Icon(
-                                                      isLate
-                                                          ? Icons
-                                                                .warning_amber_rounded
-                                                          : Icons
-                                                                .article_outlined,
-                                                      color: isLate
-                                                          ? Colors.red.shade700
-                                                          : Theme.of(context)
-                                                                .textTheme
-                                                                .bodyLarge
-                                                                ?.color,
+                                                      isLate ? Icons.warning_amber_rounded : Icons.article_outlined,
+                                                      color: isLate ? Colors.red.shade700 : Theme.of(context).textTheme.bodyLarge?.color,
                                                     ),
                                                   ),
                                                   const SizedBox(width: 16),
                                                   Expanded(
                                                     child: Column(
-                                                      crossAxisAlignment:
-                                                          CrossAxisAlignment
-                                                              .start,
+                                                      crossAxisAlignment: CrossAxisAlignment.start,
                                                       children: [
                                                         Text(
                                                           docType,
-                                                          style:
-                                                              const TextStyle(
-                                                                fontWeight:
-                                                                    FontWeight
-                                                                        .bold,
-                                                                fontSize: 16,
-                                                              ),
+                                                          style: const TextStyle(fontWeight: FontWeight.bold, fontSize: 16),
                                                         ),
-                                                        const SizedBox(
-                                                          height: 5,
-                                                        ),
-                                                        // ⚡ TAMBAHKAN maxLines: 2 agar jam bisa turun ke bawah
+                                                        const SizedBox(height: 5),
                                                         Text(
                                                           'Deadline: ${_formatDeadline(doc['deadline'])}',
                                                           maxLines: 2,
                                                           style: TextStyle(
                                                             fontSize: 13,
-                                                            color: isLate
-                                                                ? Colors
-                                                                      .red
-                                                                      .shade700
-                                                                : Colors
-                                                                      .grey[600],
-                                                            fontWeight: isLate
-                                                                ? FontWeight
-                                                                      .bold
-                                                                : FontWeight
-                                                                      .normal,
+                                                            color: isLate ? Colors.red.shade700 : Colors.grey[600],
+                                                            fontWeight: isLate ? FontWeight.bold : FontWeight.normal,
                                                           ),
                                                         ),
-                                                        const SizedBox(
-                                                          height: 8,
-                                                        ),
+                                                        const SizedBox(height: 8),
                                                         Container(
-                                                          padding:
-                                                              const EdgeInsets.symmetric(
-                                                                horizontal: 12,
-                                                                vertical: 4,
-                                                              ),
+                                                          padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 4),
                                                           decoration: BoxDecoration(
                                                             color: statusColor,
-                                                            borderRadius:
-                                                                BorderRadius.circular(
-                                                                  12,
-                                                                ),
+                                                            borderRadius: BorderRadius.circular(12),
                                                           ),
                                                           child: Text(
                                                             displayStatus,
-                                                            style:
-                                                                const TextStyle(
-                                                                  color: Colors
-                                                                      .white,
-                                                                  fontWeight:
-                                                                      FontWeight
-                                                                          .bold,
-                                                                  fontSize: 11,
-                                                                ),
+                                                            style: const TextStyle(
+                                                              color: Colors.white,
+                                                              fontWeight: FontWeight.bold,
+                                                              fontSize: 11,
+                                                            ),
                                                           ),
                                                         ),
                                                       ],
@@ -453,22 +359,11 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
                                                 ],
                                               ),
                                               const Divider(height: 24),
-                                              _buildFinanceRow(
-                                                "Total Biaya",
-                                                _rupiah.format(kesepakatan),
-                                              ),
-                                              _buildFinanceRow(
-                                                "Sudah Dibayar",
-                                                _rupiah.format(totalDibayar),
-                                                color: Colors.green,
-                                              ),
+                                              _buildFinanceRow("Total Biaya", _rupiah.format(kesepakatan)),
+                                              _buildFinanceRow("Sudah Dibayar", _rupiah.format(totalDibayar), color: Colors.green),
                                               _buildFinanceRow(
                                                 "Kurang Bayar",
-                                                _rupiah.format(
-                                                  sisaTagihan < 0
-                                                      ? 0
-                                                      : sisaTagihan,
-                                                ),
+                                                _rupiah.format(sisaTagihan < 0 ? 0 : sisaTagihan),
                                                 color: Colors.red.shade700,
                                                 isBold: true,
                                               ),
@@ -478,18 +373,14 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
                                       );
                                     },
                                   ),
-
                             const SizedBox(height: 30),
-
                             if (_myDocuments.isNotEmpty) ...[
                               Text(
                                 "Pengingat Dokumen & Tagihan",
                                 style: GoogleFonts.comfortaa(
                                   fontSize: 16,
                                   fontWeight: FontWeight.bold,
-                                  color: Theme.of(
-                                    context,
-                                  ).textTheme.titleLarge?.color,
+                                  color: Theme.of(context).textTheme.titleLarge?.color,
                                 ),
                               ),
                               const SizedBox(height: 12),
@@ -498,9 +389,7 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
                                 "Mendekati Deadline (≤14 hari)",
                                 Icons.calendar_today,
                                 AppColors.statusDiproses,
-                                mendekatiDeadline.isEmpty
-                                    ? null
-                                    : mendekatiDeadline,
+                                mendekatiDeadline.isEmpty ? null : mendekatiDeadline,
                               ),
                               const SizedBox(height: 10),
                               _buildReminderCard(
@@ -530,12 +419,7 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
     );
   }
 
-  Widget _buildFinanceRow(
-    String label,
-    String value, {
-    Color? color,
-    bool isBold = false,
-  }) {
+  Widget _buildFinanceRow(String label, String value, {Color? color, bool isBold = false}) {
     return Padding(
       padding: const EdgeInsets.symmetric(vertical: 3),
       child: Row(
@@ -592,9 +476,7 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
               "Tidak ada 🎉",
               style: TextStyle(
                 fontSize: 12,
-                color: Theme.of(
-                  context,
-                ).textTheme.bodyMedium?.color?.withOpacity(0.6),
+                color: Theme.of(context).textTheme.bodyMedium?.color?.withValues(alpha: 0.6),
               ),
             )
           else

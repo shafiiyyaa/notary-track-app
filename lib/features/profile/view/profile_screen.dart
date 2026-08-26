@@ -16,8 +16,7 @@ class ProfileScreen extends StatefulWidget {
   State<ProfileScreen> createState() => _ProfileScreenState();
 }
 
-class _ProfileScreenState extends State<ProfileScreen>
-    implements ProfileViewContract {
+class _ProfileScreenState extends State<ProfileScreen> implements ProfileViewContract {
   late ProfilePresenter _presenter;
   ProfileModel? _profile;
 
@@ -40,6 +39,7 @@ class _ProfileScreenState extends State<ProfileScreen>
       body: _profile == null
           ? const Center(child: CircularProgressIndicator())
           : SafeArea(
+              top: false, // DIPERBAIKI: Hindari padding ganda karena header sudah di MainNavigation
               child: SingleChildScrollView(
                 child: Padding(
                   padding: const EdgeInsets.all(24),
@@ -86,9 +86,10 @@ class _ProfileScreenState extends State<ProfileScreen>
                       _menuTile(context, Icons.logout, "Keluar", () async {
                         final prefs = await SharedPreferences.getInstance();
                         await prefs.clear();
-                        await Supabase.instance.client.auth.signOut(); 
+                        await Supabase.instance.client.auth.signOut();
                         if (!mounted) return;
                         Navigator.pushAndRemoveUntil(
+                          // ignore: use_build_context_synchronously
                           context,
                           MaterialPageRoute(builder: (_) => const LoginScreen()),
                           (route) => false,

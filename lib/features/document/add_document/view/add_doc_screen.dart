@@ -652,6 +652,7 @@ class _AddDocumentScreenState extends State<AddDocumentScreen>
         // ⚡ TAMBAHAN: DROPDOWN STATUS MANUAL
         _buildLabel(context, "Status"),
         DropdownButtonFormField<String>(
+          // ignore: deprecated_member_use
           value: _manualStatus ?? _autoStatus,
           isExpanded: true,
           menuMaxHeight: 250,

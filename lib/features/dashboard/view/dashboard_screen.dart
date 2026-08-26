@@ -8,22 +8,18 @@ import '../presenter/dashboard_presenter.dart';
 import 'dashboard_view.dart';
 
 class HomeScreen extends StatefulWidget {
-  // ⚡ TAMBAHAN: Menerima fungsi reload dari MainNavigation
-  final VoidCallback? onReloadAll;
-
-  const HomeScreen({super.key, this.onReloadAll});
+  const HomeScreen({super.key});
 
   @override
-  State<HomeScreen> createState() => _HomeScreenState();
+  State<HomeScreen> createState() => HomeScreenState();
 }
 
-class _HomeScreenState extends State<HomeScreen> implements HomeViewContract {
+class HomeScreenState extends State<HomeScreen> implements HomeViewContract {
   late HomePresenter _presenter;
   DashboardSummary? _summary;
   List<PriorityDeadlineItem> _mendekati = [];
   List<PriorityDeadlineItem> _terlambatList = [];
   List<UnpaidItem> _belumLunasList = [];
-  bool _isRefreshing = false;
   final _rupiah = NumberFormat.currency(
     locale: 'id_ID',
     symbol: 'Rp ',
@@ -42,17 +38,9 @@ class _HomeScreenState extends State<HomeScreen> implements HomeViewContract {
     _presenter.fetchPriorityData();
   }
 
-  Future<void> _handleRefresh() async {
-    setState(() => _isRefreshing = true);
-    _loadData(); // Reload data dashboard
-    
-    // ⚡ TAMBAHAN: Panggil fungsi reload untuk halaman lain (Pekerjaan & PIC)
-    if (widget.onReloadAll != null) {
-      widget.onReloadAll!();
-    }
-    
-    await Future.delayed(const Duration(milliseconds: 500));
-    if (mounted) setState(() => _isRefreshing = false);
+  // Fungsi ini dipanggil dari MainNavigation untuk reload
+  void refreshData() {
+    _loadData();
   }
 
   @override
@@ -81,105 +69,25 @@ class _HomeScreenState extends State<HomeScreen> implements HomeViewContract {
 
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      body: SafeArea(
-        child: Column(
-          children: [
-            // Header full-bleed, nempel ke tepi kiri-kanan
-            _buildHeader(context),
-            Expanded(
-              child: summary == null
-                  ? const Center(child: CircularProgressIndicator())
-                  : LayoutBuilder(
-                      builder: (context, constraints) {
-                        final isWide = constraints.maxWidth > 800;
-                        return SingleChildScrollView(
-                          padding: const EdgeInsets.all(20.0),
-                          child: Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              isWide
-                                  ? _buildWideLayout(context, summary)
-                                  : _buildNarrowLayout(context, summary),
-                              const SizedBox(height: 80),
-                            ],
-                          ),
-                        );
-                      },
-                    ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _buildHeader(BuildContext context) {
-    final today = DateFormat('dd/MM/yyyy').format(DateTime.now());
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-      color: Theme.of(context).colorScheme.primary,
-      child: Row(
-        children: [
-          // Logo langsung nyatu ke background hijau, gaada lingkaran putih
-          SizedBox(
-            width: 42,
-            height: 42,
-            child: Image.asset(
-              "assets/images/logo notaris.png",
-              fit: BoxFit.contain,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  "SAPTADI SETYA NUGRAHA, S.H., M.M., M.Kn.",
-                  style: GoogleFonts.comfortaa(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
+      body: summary == null
+          ? const Center(child: CircularProgressIndicator())
+          : LayoutBuilder(
+              builder: (context, constraints) {
+                final isWide = constraints.maxWidth > 800;
+                return SingleChildScrollView(
+                  padding: const EdgeInsets.all(20.0),
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.start,
+                    children: [
+                      isWide
+                          ? _buildWideLayout(context, summary)
+                          : _buildNarrowLayout(context, summary),
+                      const SizedBox(height: 80),
+                    ],
                   ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  "Monitoring Pekerjaan Kantor Notaris/PPAT — $today",
-                  style: const TextStyle(fontSize: 10, color: Colors.white70),
-                ),
-              ],
+                );
+              },
             ),
-          ),
-          // Tombol refresh: background putih, icon hijau
-          Container(
-            width: 34,
-            height: 34,
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              shape: BoxShape.circle,
-            ),
-            child: IconButton(
-              padding: EdgeInsets.zero,
-              onPressed: _isRefreshing ? null : _handleRefresh,
-              icon: _isRefreshing
-                  ? SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
-                    )
-                  : Icon(
-                      Icons.refresh,
-                      size: 18,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-            ),
-          ),
-        ],
-      ),
     );
   }
 
@@ -475,7 +383,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeViewContract {
                 fontSize: 12,
                 color: Theme.of(
                   context,
-                ).textTheme.bodyMedium?.color?.withOpacity(0.6),
+                ).textTheme.bodyMedium?.color?.withValues(alpha: 0.6),
               ),
             )
           else
@@ -820,7 +728,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeViewContract {
               style: TextStyle(
                 color: Theme.of(
                   context,
-                ).textTheme.bodyMedium?.color?.withOpacity(0.5),
+                ).textTheme.bodyMedium?.color?.withValues(alpha: 0.5),
               ),
             ),
           ),

@@ -94,6 +94,7 @@ class AppTheme {
       ),
       trackColor: WidgetStateProperty.resolveWith(
         (states) => states.contains(WidgetState.selected)
+            // ignore: deprecated_member_use
             ? primaryNavy.withOpacity(0.5)
             : Colors.grey.shade300,
       ),

@@ -25,7 +25,7 @@ class DocumentListScreenState extends State<DocumentListScreen>
 
   String? _selectedKategoriFilter;
   String? _selectedStatusFilter;
-  int? _selectedBulanFilter; // 1-12
+  int? _selectedBulanFilter;
   String? _selectedTahunFilter;
 
   final List<String> _kategoriList = [
@@ -35,7 +35,6 @@ class DocumentListScreenState extends State<DocumentListScreen>
     'Legalisasi',
   ];
   
-  // ⚡ TAMBAHAN: Status baru dimasukkan ke filter
   final List<String> _statusList = [
     'Belum Diproses',
     'Diproses',
@@ -107,7 +106,6 @@ class DocumentListScreenState extends State<DocumentListScreen>
     ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
   }
 
-  // ⚡ FIX: Konversi ke local time (WIB) sebelum dipakai untuk filter & sorting
   DateTime? _parseDeadline(String deadline) {
     final dt = DateTime.tryParse(deadline);
     return dt?.toLocal();
@@ -115,7 +113,6 @@ class DocumentListScreenState extends State<DocumentListScreen>
 
   static const List<String> _tahunOptions = ['2026', '2027', '2028'];
 
-  // ⚡ FIX: Gunakan .toLocal() agar jam yang ditampilkan adalah WIB
   String _formatDeadline(String? deadlineStr) {
     if (deadlineStr == null || deadlineStr.isEmpty) return '-';
     try {
@@ -155,11 +152,9 @@ class DocumentListScreenState extends State<DocumentListScreen>
           matchTahun;
     }).toList();
 
-    // SORTING: Pin yang terlambat ke atas, lalu urutkan berdasarkan deadline terdekat
     filtered.sort((a, b) {
-      if (a.isLate && !b.isLate) return -1; // A terlambat, taro ke atas
-      if (!a.isLate && b.isLate) return 1; // B terlambat, taro ke atas
-      // Kalau sama-sama terlambat atau tidak, urutkan berdasar tanggal deadline
+      if (a.isLate && !b.isLate) return -1;
+      if (!a.isLate && b.isLate) return 1;
       final dateA = _parseDeadline(a.deadline);
       final dateB = _parseDeadline(b.deadline);
       if (dateA != null && dateB != null) {
@@ -346,6 +341,7 @@ class DocumentListScreenState extends State<DocumentListScreen>
     return Scaffold(
       backgroundColor: Theme.of(context).scaffoldBackgroundColor,
       body: SafeArea(
+        top: false, // DIPERBAIKI: Hindari padding ganda karena header sudah di MainNavigation
         child: Padding(
           padding: const EdgeInsets.all(20.0),
           child: Column(
@@ -431,7 +427,7 @@ class DocumentListScreenState extends State<DocumentListScreen>
                   'Menampilkan ${filtered.length} dari ${_documentList.length} pekerjaan',
                   style: TextStyle(
                     fontSize: 12,
-                    color: Theme.of(context).textTheme.bodyMedium?.color?.withOpacity(0.6),
+                    color: Theme.of(context).textTheme.bodyMedium?.color?.withValues(alpha: 0.6),
                   ),
                 ),
               ),
@@ -447,14 +443,13 @@ class DocumentListScreenState extends State<DocumentListScreen>
                                   : 'Tidak ada pekerjaan yang cocok dengan filter',
                               textAlign: TextAlign.center,
                               style: TextStyle(
-                                color: Theme.of(context).textTheme.bodyMedium?.color?.withOpacity(0.6),
+                                color: Theme.of(context).textTheme.bodyMedium?.color?.withValues(alpha: 0.6),
                               ),
                             ),
                           )
                         : RefreshIndicator(
                             onRefresh: () => _presenter.fetchAllDocuments(),
                             child: ListView.builder(
-                              // ⚡ FIX: Tambahkan padding bawah agar tidak nabrak tombol navigasi
                               padding: const EdgeInsets.only(bottom: 80),
                               itemCount: filtered.length,
                               itemBuilder: (context, index) {
@@ -472,7 +467,6 @@ class DocumentListScreenState extends State<DocumentListScreen>
   }
 
   Widget _buildDocCard(BuildContext context, DocumentModel doc) {
-    // ⚡ FIX: Status baru di-set warnanya sama kayak "Diproses"
     Color statusColor = AppColors.statusBelumProses;
     if (doc.status == 'Diproses' || 
         doc.status == 'Menunggu Dokumen' || 
@@ -505,7 +499,7 @@ class DocumentListScreenState extends State<DocumentListScreen>
           borderRadius: BorderRadius.circular(24),
           border: Border.all(
             color: doc.isLate
-                ? Colors.red.shade700.withOpacity(0.5)
+                ? Colors.red.shade700.withValues(alpha: 0.5)
                 : Colors.transparent,
             width: 1.5,
           ),
@@ -548,7 +542,7 @@ class DocumentListScreenState extends State<DocumentListScreen>
                     style: TextStyle(
                       color: doc.isLate
                           ? Colors.red.shade700
-                          : Theme.of(context).textTheme.bodyMedium?.color?.withOpacity(0.6),
+                          : Theme.of(context).textTheme.bodyMedium?.color?.withValues(alpha: 0.6),
                       fontSize: 13,
                       height: 1.4,
                       fontWeight: doc.isLate ? FontWeight.bold : FontWeight.normal,
