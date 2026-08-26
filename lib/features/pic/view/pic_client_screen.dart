@@ -8,11 +8,10 @@ class PicScreen extends StatefulWidget {
   const PicScreen({super.key});
 
   @override
-  State<PicScreen> createState() => _PicScreenState();
+  State<PicScreen> createState() => PicScreenState();
 }
 
-class _PicScreenState extends State<PicScreen>
-    implements PicClientViewContract {
+class PicScreenState extends State<PicScreen> implements PicClientViewContract {
   late PicClientPresenter _presenter;
 
   List<StaffModel> _staffList = [];
@@ -42,6 +41,12 @@ class _PicScreenState extends State<PicScreen>
   void dispose() {
     _searchController.dispose();
     super.dispose();
+  }
+
+  // ⚡ DITAMBAHKAN: Fungsi untuk diakses oleh Dashboard (Global Reload)
+  void refreshDocuments() {
+    _presenter.fetchStaffList();
+    _presenter.fetchClients();
   }
 
   @override
@@ -497,7 +502,7 @@ class _PicScreenState extends State<PicScreen>
                   fontSize: 12,
                   color: Theme.of(
                     context,
-                  ).textTheme.bodyMedium?.color?.withValues(alpha: 0.6),
+                  ).textTheme.bodyMedium?.color?.withOpacity(0.6),
                 ),
               ),
               const SizedBox(height: 24),
@@ -576,7 +581,7 @@ class _PicScreenState extends State<PicScreen>
                   fontSize: 12,
                   color: Theme.of(
                     context,
-                  ).textTheme.bodyMedium?.color?.withValues(alpha: 0.6),
+                  ).textTheme.bodyMedium?.color?.withOpacity(0.6),
                 ),
               ),
               const SizedBox(height: 16),
@@ -661,7 +666,7 @@ class _PicScreenState extends State<PicScreen>
                     fontSize: 12,
                     color: Theme.of(
                       context,
-                    ).textTheme.bodyMedium?.color?.withValues(alpha: 0.6),
+                    ).textTheme.bodyMedium?.color?.withOpacity(0.6),
                   ),
                 ),
               ),
@@ -738,13 +743,12 @@ class _PicScreenState extends State<PicScreen>
           fontSize: 12,
           color: Theme.of(
             context,
-          ).textTheme.bodyMedium?.color?.withValues(alpha: 0.6),
+          ).textTheme.bodyMedium?.color?.withOpacity(0.6),
         ),
       ),
     );
   }
 
-  // ⚡ UBAH TEKS SUBTITLE SESUAI GAMBAR
   Widget _buildStaffCard(BuildContext context, StaffModel staff) {
     final initials = staff.name.isNotEmpty
         ? staff.name
@@ -772,7 +776,7 @@ class _PicScreenState extends State<PicScreen>
               radius: 22,
               backgroundColor: Theme.of(
                 context,
-              ).colorScheme.primary.withValues(alpha: 0.15),
+              ).colorScheme.primary.withOpacity(0.15),
               child: Text(
                 initials,
                 style: TextStyle(
@@ -795,14 +799,13 @@ class _PicScreenState extends State<PicScreen>
                     ),
                   ),
                   const SizedBox(height: 2),
-                  // ⚡ FIX: PERSIS KAYAK GAMBAR "0 pekerjaan · 0 tahapan"
                   Text(
                     '${staff.jobCount} pekerjaan · ${staff.processCount} tahapan',
                     style: TextStyle(
                       fontSize: 12,
                       color: Theme.of(
                         context,
-                      ).textTheme.bodyMedium?.color?.withValues(alpha: 0.6),
+                      ).textTheme.bodyMedium?.color?.withOpacity(0.6),
                     ),
                   ),
                 ],
@@ -830,7 +833,6 @@ class _PicScreenState extends State<PicScreen>
     );
   }
 
-  // ⚡ UBAH TEKS SUBTITLE SESUAI GAMBAR
   Widget _buildClientCard(BuildContext context, ClientModel client) {
     final initials = client.name.isNotEmpty
         ? client.name
@@ -856,7 +858,7 @@ class _PicScreenState extends State<PicScreen>
           children: [
             CircleAvatar(
               radius: 22,
-              backgroundColor: Colors.blueGrey.withValues(alpha: 0.15),
+              backgroundColor: Colors.blueGrey.withOpacity(0.15),
               child: Text(
                 initials,
                 style: const TextStyle(
@@ -879,14 +881,13 @@ class _PicScreenState extends State<PicScreen>
                     ),
                   ),
                   const SizedBox(height: 2),
-                  // ⚡ FIX: PERSIS KAYAK GAMBAR "0 pekerjaan · 0 tahapan"
                   Text(
                     '${client.jobCount} pekerjaan · ${client.processCount} tahapan',
                     style: TextStyle(
                       fontSize: 12,
                       color: Theme.of(
                         context,
-                      ).textTheme.bodyMedium?.color?.withValues(alpha: 0.6),
+                      ).textTheme.bodyMedium?.color?.withOpacity(0.6),
                     ),
                   ),
                 ],

@@ -14,12 +14,24 @@ class MainNavigation extends StatefulWidget {
 
 class _MainNavigationState extends State<MainNavigation> {
   int _selectedIndex = 0;
+  
+  // ⚡ TAMBAHAN: Key untuk akses fungsi refresh di halaman lain
   final GlobalKey<DocumentListScreenState> _documentListKey =
       GlobalKey<DocumentListScreenState>();
+  final GlobalKey<PicScreenState> _picScreenKey =
+      GlobalKey<PicScreenState>();
+
+  // ⚡ TAMBAHAN: Fungsi untuk me-refresh semua halaman sekaligus
+  void _reloadAllPages() {
+    _documentListKey.currentState?.refreshDocuments();
+    _picScreenKey.currentState?.refreshDocuments();
+    // Dashboard akan di-refresh dari dalam dashboardnya sendiri
+  }
 
   late final List<Widget> _screens = [
-    const HomeScreen(),
-    const PicScreen(),
+    // ⚡ Kita kirim fungsi _reloadAllPages ke Dashboard
+    HomeScreen(onReloadAll: _reloadAllPages),
+    PicScreen(key: _picScreenKey),
     DocumentListScreen(key: _documentListKey),
     const ProfileScreen(),
   ];
@@ -46,14 +58,11 @@ class _MainNavigationState extends State<MainNavigation> {
                 }
               },
               backgroundColor: primaryColor,
-              shape: const CircleBorder(),
-              child: const Icon(Icons.add, size: 36, color: Colors.white),
+              child: const Icon(Icons.add, color: Colors.white),
             )
           : null,
-      floatingActionButtonLocation: FloatingActionButtonLocation.centerDocked,
+      floatingActionButtonLocation: FloatingActionButtonLocation.endFloat,
       bottomNavigationBar: BottomAppBar(
-        shape: _isOnPekerjaanTab ? const CircularNotchedRectangle() : null,
-        notchMargin: 8.0,
         color: primaryColor,
         child: SizedBox(
           height: 64,

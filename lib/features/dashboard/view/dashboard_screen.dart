@@ -8,7 +8,10 @@ import '../presenter/dashboard_presenter.dart';
 import 'dashboard_view.dart';
 
 class HomeScreen extends StatefulWidget {
-  const HomeScreen({super.key});
+  // ⚡ TAMBAHAN: Menerima fungsi reload dari MainNavigation
+  final VoidCallback? onReloadAll;
+
+  const HomeScreen({super.key, this.onReloadAll});
 
   @override
   State<HomeScreen> createState() => _HomeScreenState();
@@ -41,7 +44,13 @@ class _HomeScreenState extends State<HomeScreen> implements HomeViewContract {
 
   Future<void> _handleRefresh() async {
     setState(() => _isRefreshing = true);
-    _loadData();
+    _loadData(); // Reload data dashboard
+    
+    // ⚡ TAMBAHAN: Panggil fungsi reload untuk halaman lain (Pekerjaan & PIC)
+    if (widget.onReloadAll != null) {
+      widget.onReloadAll!();
+    }
+    
     await Future.delayed(const Duration(milliseconds: 500));
     if (mounted) setState(() => _isRefreshing = false);
   }
@@ -190,9 +199,6 @@ class _HomeScreenState extends State<HomeScreen> implements HomeViewContract {
   }
 
   Widget _buildWideLayout(BuildContext context, DashboardSummary summary) {
-    // Semua elemen disusun 1 kolom penuh lebar, stat card berjejer 1 baris
-    // (gaada yang turun ke bawah), lalu Statistik ditaruh di bawah
-    // Progress Keseluruhan.
     return Column(
       crossAxisAlignment: CrossAxisAlignment.start,
       children: [
@@ -260,7 +266,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeViewContract {
           "Terlambat",
           "${summary.terlambat}",
           Icons.error_outline,
-          Colors.red.shade700, // ⚡ Warna merah
+          Colors.red.shade700,
         ),
       ],
     );
@@ -401,7 +407,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeViewContract {
           context,
           "Terlambat",
           Icons.error_outline,
-          Colors.red.shade700, // ⚡ Warna merah
+          Colors.red.shade700,
           _terlambatList.isEmpty
               ? null
               : _terlambatList
@@ -588,7 +594,7 @@ class _HomeScreenState extends State<HomeScreen> implements HomeViewContract {
       'Tertunda': AppColors.statusTertunda,
       'Batal': AppColors.statusBatal,
       'Selesai': AppColors.statusSelesai,
-      'Terlambat': Colors.red.shade700, // ⚡ TAMBAHAN WARNA MERAH
+      'Terlambat': Colors.red.shade700,
     };
 
     final entries = summary.statusComposition.entries.toList();
