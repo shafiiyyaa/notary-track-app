@@ -82,7 +82,6 @@ class _AddDocumentScreenState extends State<AddDocumentScreen>
   List<Map<String, dynamic>> _clientList = [];
   String? _selectedClientId;
 
-  // ⚡ TAMBAHAN: Untuk Status Manual
   String? _manualStatus;
 
   bool _isLoading = false;
@@ -213,7 +212,20 @@ class _AddDocumentScreenState extends State<AddDocumentScreen>
   @override
   void onSaveError(String message) {
     if (!mounted) return;
-    ScaffoldMessenger.of(context).showSnackBar(SnackBar(content: Text(message)));
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(
+        content: Text(
+          message,
+          maxLines: 4,
+          overflow: TextOverflow.ellipsis,
+          style: const TextStyle(color: Colors.white),
+        ),
+        backgroundColor: Colors.redAccent,
+        behavior: SnackBarBehavior.floating,
+        margin: const EdgeInsets.all(12),
+        duration: const Duration(seconds: 5),
+      ),
+    );
   }
 
   Future<void> _pickDate(void Function(String) onPicked) async {
@@ -355,7 +367,7 @@ class _AddDocumentScreenState extends State<AddDocumentScreen>
       dokumenDibutuhkan: dokumenDibutuhkan,
       dokumenDiterima: dokumenDiterima,
       statusPembayaran: _autoStatusPembayaran,
-      status: _finalStatus, // ⚡ Gunakan final status (manual / auto)
+      status: _finalStatus,
     );
   }
 
@@ -649,7 +661,6 @@ class _AddDocumentScreenState extends State<AddDocumentScreen>
         ),
         const SizedBox(height: 10),
         
-        // ⚡ TAMBAHAN: DROPDOWN STATUS MANUAL
         _buildLabel(context, "Status"),
         DropdownButtonFormField<String>(
           // ignore: deprecated_member_use

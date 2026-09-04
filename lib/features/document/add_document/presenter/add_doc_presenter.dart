@@ -31,7 +31,7 @@ class AddDocPresenter {
     required String keteranganKeuangan,
     required List<Map<String, dynamic>> incomeDetails,
     required List<Map<String, dynamic>> expenses,
-    required List<Map<String, dynamic>> processDetails, // ⚡ TAMBAHAN: rincian biaya proses (tidak dihitung ke keuangan)
+    required List<Map<String, dynamic>> processDetails,
     String? tanggalMasuk,
     String? uraianSingkat,
     String? nomorDokumen,
@@ -93,7 +93,7 @@ class AddDocPresenter {
           .map((r) => {
                 'document_id': documentId,
                 'label': r['label'],
-                'tanggal': r['tanggal'], // Tambahan fitur tanggal
+                'tanggal': r['tanggal'],
                 'amount': _cleanAmount(r['amount']),
               })
           .toList();
@@ -116,8 +116,6 @@ class AddDocPresenter {
         await _supabase.from('document_expenses').insert(expenseRows);
       }
 
-      // ⚡ INSERT RINCIAN BIAYA PROSES — hanya catatan, tidak mempengaruhi
-      // perhitungan keuangan manapun (Total Pemohon, Pengeluaran, Kurang Bayar).
       final processDetailRows = processDetails
           .where((r) => (r['proses'] as String? ?? '').trim().isNotEmpty)
           .map((r) => {
@@ -138,7 +136,16 @@ class AddDocPresenter {
     } catch (e) {
       debugPrint('ERROR SAVE DOCUMENT: $e');
       _view.hideLoading();
-      _view.onSaveError(e.toString());
+      
+      // Ambil pesan error yang lebih bersih supaya UI gak pecah
+      String errorMessage = 'Terjadi kesalahan saat menyimpan data.';
+      if (e is PostgrestException) {
+        errorMessage = 'Gagal simpan: ${e.message}';
+      } else {
+        errorMessage = 'Error: ${e.toString()}';
+      }
+      
+      _view.onSaveError(errorMessage);
     }
   }
 
