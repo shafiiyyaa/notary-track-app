@@ -18,7 +18,8 @@ class NotificationService {
   factory NotificationService() => _instance;
   NotificationService._internal();
 
-  final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
+  final FlutterLocalNotificationsPlugin _plugin =
+      FlutterLocalNotificationsPlugin();
 
   bool _initialized = false;
 
@@ -42,11 +43,15 @@ class NotificationService {
     await _plugin.initialize(
       settings,
       onDidReceiveNotificationResponse: _handleTap,
-      onDidReceiveBackgroundNotificationResponse: notificationTapBackgroundHandler,
+      onDidReceiveBackgroundNotificationResponse:
+          notificationTapBackgroundHandler,
     );
 
     // Request permissions for Android 13+
-    final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    final android = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
 
     await android?.requestNotificationsPermission();
     await android?.requestExactAlarmsPermission();
@@ -94,8 +99,8 @@ class NotificationService {
       NotificationDetails(
         android: AndroidNotificationDetails(
           'instant_channel',
-          'Tes Instan',
-          channelDescription: 'Channel untuk tes instan',
+          'Notifikasi Instan',
+          channelDescription: 'Channel untuk notifikasi instan',
           icon: 'ic_notification',
           importance: Importance.max,
           priority: Priority.high,
@@ -120,7 +125,10 @@ class NotificationService {
     Map<String, dynamic>? payloadData,
   }) async {
     // Konversi ke WIB (Asia/Jakarta)
-    final tz.TZDateTime scheduledTZ = tz.TZDateTime.from(scheduledDate, tz.local);
+    final tz.TZDateTime scheduledTZ = tz.TZDateTime.from(
+      scheduledDate,
+      tz.local,
+    );
 
     if (scheduledTZ.isBefore(tz.TZDateTime.now(tz.local))) {
       debugPrint('SKIP schedule id=$id: waktu ($scheduledDate) sudah lewat');
@@ -172,7 +180,9 @@ class NotificationService {
             UILocalNotificationDateInterpretation.absoluteTime,
         payload: payload,
       );
-      debugPrint('OK schedule id=$id "$title" pada $scheduledDate (tz: $scheduledTZ)');
+      debugPrint(
+        'OK schedule id=$id "$title" pada $scheduledDate (tz: $scheduledTZ)',
+      );
     } catch (e, stack) {
       debugPrint('GAGAL schedule id=$id "$title": $e');
       debugPrint('$stack');
@@ -200,7 +210,12 @@ class NotificationService {
     };
 
     final h1 = DateTime(
-        appointmentTime.year, appointmentTime.month, appointmentTime.day - 1, 8, 0);
+      appointmentTime.year,
+      appointmentTime.month,
+      appointmentTime.day - 1,
+      8,
+      0,
+    );
     if (h1.isAfter(DateTime.now())) {
       await scheduleDeadlineNotification(
         id: baseId + 1,
@@ -240,7 +255,8 @@ class NotificationService {
       await scheduleDeadlineNotification(
         id: baseId + 4,
         title: '🔔 Janji Temu Dimulai!',
-        body: 'Janji temu dengan $clientName pada $tanggal jam $jamMenit. $message',
+        body:
+            'Janji temu dengan $clientName pada $tanggal jam $jamMenit. $message',
         scheduledDate: appointmentTime,
         isRing: true,
         payloadData: {...basePayload, 'subtitle': 'Sekarang, $jamMenit'},
@@ -262,11 +278,18 @@ class NotificationService {
     const daysBeforeMilestones = [14, 7, 3, 1];
 
     for (final h in daysBeforeMilestones) {
-      final notifDate = DateTime(deadline.year, deadline.month, deadline.day - h, 8, 0);
+      final notifDate = DateTime(
+        deadline.year,
+        deadline.month,
+        deadline.day - h,
+        8,
+        0,
+      );
       await scheduleDeadlineNotification(
         id: _makeId(docId, 'd$h'),
         title: '📌 Deadline Mendekat',
-        body: 'H-$h: $documentType milik $clientName harus selesai (deadline jam $jamMenitDeadline)',
+        body:
+            'H-$h: $documentType milik $clientName harus selesai (deadline jam $jamMenitDeadline)',
         scheduledDate: notifDate,
         isRing: false,
         payloadData: {
@@ -281,7 +304,8 @@ class NotificationService {
     await scheduleDeadlineNotification(
       id: _makeId(docId, 'd0'),
       title: '⏰🔔 Deadline Hari Ini!',
-      body: 'Deadline HARI INI jam $jamMenitDeadline: $documentType - $clientName',
+      body:
+          'Deadline HARI INI jam $jamMenitDeadline: $documentType - $clientName',
       scheduledDate: deadline,
       isRing: true,
       payloadData: {
@@ -310,14 +334,14 @@ class NotificationService {
     final h5detik = deadline.subtract(const Duration(seconds: 5));
     await scheduleDeadlineNotification(
       id: _makeId(docId, '5detik'),
-      title: '🔔 [TES] Deadline 5 Detik Lagi!',
-      body: '[Uji coba] 5 detik lagi deadline: $documentType - $clientName',
+      title: '🔔 Deadline 5 Detik Lagi!',
+      body: '5 detik lagi deadline: $documentType - $clientName',
       scheduledDate: h5detik,
       isRing: true,
       payloadData: {
         'clientName': clientName,
         'location': documentType,
-        'subtitle': '5 detik lagi (tes)',
+        'subtitle': '5 detik lagi',
         'scheduledDate': deadline.toIso8601String(),
       },
     );
@@ -349,11 +373,15 @@ class NotificationService {
   }
 
   Future<bool?> canScheduleExactAlarms() async {
-    final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
+    final android = _plugin
+        .resolvePlatformSpecificImplementation<
+          AndroidFlutterLocalNotificationsPlugin
+        >();
     final canSchedule = await android?.canScheduleExactNotifications();
     debugPrint('Can schedule exact alarms: $canSchedule');
     return canSchedule;
   }
 
-  int _makeId(int docId, String suffix) => ('$docId-$suffix').hashCode & 0x7fffffff;
+  int _makeId(int docId, String suffix) =>
+      ('$docId-$suffix').hashCode & 0x7fffffff;
 }
