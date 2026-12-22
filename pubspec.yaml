@@ -20,6 +20,7 @@ dependencies:
   timezone: ^0.9.4
   provider: ^6.1.5+1
   shared_preferences: ^2.5.5
+  audioplayers: ^6.7.1
 
 dev_dependencies:
   flutter_test:
@@ -47,3 +48,4 @@ flutter:
 
   assets:
     - assets/images/
+    - assets/sounds/

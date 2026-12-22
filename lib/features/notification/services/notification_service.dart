@@ -1,5 +1,7 @@
+import 'dart:async';
 import 'dart:convert';
 import 'dart:typed_data';
+import 'package:flutter/foundation.dart' show kIsWeb;
 import 'package:flutter/material.dart';
 import 'package:flutter_local_notifications/flutter_local_notifications.dart';
 import 'package:timezone/timezone.dart' as tz;
@@ -18,16 +20,27 @@ class NotificationService {
   factory NotificationService() => _instance;
   NotificationService._internal();
 
-  final FlutterLocalNotificationsPlugin _plugin =
-      FlutterLocalNotificationsPlugin();
+  final FlutterLocalNotificationsPlugin _plugin = FlutterLocalNotificationsPlugin();
 
   bool _initialized = false;
+
+  // Khusus web: pengingat dijadwalkan dengan Timer selama tab masih terbuka.
+  final Map<int, Timer> _webTimers = {};
+
+  // Browser tidak mendukung Timer yang lebih lama dari sekitar 24 hari.
+  static const Duration _maksTimerWeb = Duration(days: 24);
 
   Future<void> init() async {
     if (_initialized) return;
 
     tzdata.initializeTimeZones();
     tz.setLocalLocation(tz.getLocation('Asia/Jakarta'));
+
+    // Di web, plugin notifikasi lokal tidak dipakai.
+    if (kIsWeb) {
+      _initialized = true;
+      return;
+    }
 
     const androidSettings = AndroidInitializationSettings('ic_notification');
     const iosSettings = DarwinInitializationSettings(
@@ -43,15 +56,11 @@ class NotificationService {
     await _plugin.initialize(
       settings,
       onDidReceiveNotificationResponse: _handleTap,
-      onDidReceiveBackgroundNotificationResponse:
-          notificationTapBackgroundHandler,
+      onDidReceiveBackgroundNotificationResponse: notificationTapBackgroundHandler,
     );
 
     // Request permissions for Android 13+
-    final android = _plugin
-        .resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin
-        >();
+    final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
 
     await android?.requestNotificationsPermission();
     await android?.requestExactAlarmsPermission();
@@ -90,6 +99,11 @@ class NotificationService {
     required String title,
     required String body,
   }) async {
+    if (kIsWeb) {
+      _tampilkanBannerWeb(title, body);
+      return;
+    }
+
     final vibrationPattern = Int64List.fromList([0, 1000, 500, 1000]);
 
     await _plugin.show(
@@ -125,13 +139,23 @@ class NotificationService {
     Map<String, dynamic>? payloadData,
   }) async {
     // Konversi ke WIB (Asia/Jakarta)
-    final tz.TZDateTime scheduledTZ = tz.TZDateTime.from(
-      scheduledDate,
-      tz.local,
-    );
+    final tz.TZDateTime scheduledTZ = tz.TZDateTime.from(scheduledDate, tz.local);
 
     if (scheduledTZ.isBefore(tz.TZDateTime.now(tz.local))) {
       debugPrint('SKIP schedule id=$id: waktu ($scheduledDate) sudah lewat');
+      return;
+    }
+
+    // Harus sebelum Int64List, karena Int64List error di web.
+    if (kIsWeb) {
+      _jadwalkanWeb(
+        id: id,
+        title: title,
+        body: body,
+        scheduledDate: scheduledDate,
+        isRing: isRing,
+        data: payloadData ?? {},
+      );
       return;
     }
 
@@ -180,13 +204,74 @@ class NotificationService {
             UILocalNotificationDateInterpretation.absoluteTime,
         payload: payload,
       );
-      debugPrint(
-        'OK schedule id=$id "$title" pada $scheduledDate (tz: $scheduledTZ)',
-      );
+      debugPrint('OK schedule id=$id "$title" pada $scheduledDate (tz: $scheduledTZ)');
     } catch (e, stack) {
       debugPrint('GAGAL schedule id=$id "$title": $e');
       debugPrint('$stack');
     }
+  }
+
+  void _jadwalkanWeb({
+    required int id,
+    required String title,
+    required String body,
+    required DateTime scheduledDate,
+    required bool isRing,
+    required Map<String, dynamic> data,
+  }) {
+    _webTimers.remove(id)?.cancel();
+
+    final jeda = scheduledDate.difference(DateTime.now());
+    if (jeda.isNegative || jeda > _maksTimerWeb) return;
+
+    _webTimers[id] = Timer(jeda, () {
+      _webTimers.remove(id);
+
+      if (!isRing) {
+        _tampilkanBannerWeb(title, body);
+        return;
+      }
+
+      navigatorKey.currentState?.push(
+        MaterialPageRoute(
+          builder: (_) => ReminderRingScreen(
+            title: title,
+            subtitle: data['subtitle'] ?? '',
+            clientName: data['clientName'] ?? '',
+            location: data['location'] ?? '',
+            scheduledDateIso: data['scheduledDate'] ?? '',
+          ),
+        ),
+      );
+    });
+  }
+
+  void _tampilkanBannerWeb(String title, String body) {
+    final context = navigatorKey.currentContext;
+    if (context == null) return;
+
+    final messenger = ScaffoldMessenger.of(context);
+    messenger.removeCurrentMaterialBanner();
+    messenger.showMaterialBanner(
+      MaterialBanner(
+        leading: const Icon(Icons.notifications_active),
+        content: Text('$title\n$body'),
+        actions: [
+          TextButton(
+            onPressed: messenger.removeCurrentMaterialBanner,
+            child: const Text('TUTUP'),
+          ),
+        ],
+      ),
+    );
+  }
+
+  Future<void> _batalkan(int id) async {
+    if (kIsWeb) {
+      _webTimers.remove(id)?.cancel();
+      return;
+    }
+    await _plugin.cancel(id);
   }
 
   Future<void> scheduleAppointmentReminders({
@@ -210,12 +295,7 @@ class NotificationService {
     };
 
     final h1 = DateTime(
-      appointmentTime.year,
-      appointmentTime.month,
-      appointmentTime.day - 1,
-      8,
-      0,
-    );
+        appointmentTime.year, appointmentTime.month, appointmentTime.day - 1, 8, 0);
     if (h1.isAfter(DateTime.now())) {
       await scheduleDeadlineNotification(
         id: baseId + 1,
@@ -234,20 +314,20 @@ class NotificationService {
         title: 'Janji Temu 1 Jam Lagi',
         body: '1 jam lagi janji temu dengan $clientName. $message',
         scheduledDate: h1hour,
-        isRing: false,
+        isRing: true,
         payloadData: {...basePayload, 'subtitle': '1 jam lagi'},
       );
     }
 
-    final h10m = appointmentTime.subtract(const Duration(minutes: 10));
-    if (h10m.isAfter(DateTime.now())) {
+    final h15m = appointmentTime.subtract(const Duration(minutes: 15));
+    if (h15m.isAfter(DateTime.now())) {
       await scheduleDeadlineNotification(
         id: baseId + 3,
-        title: '🔔 Janji Temu 10 Menit Lagi!',
-        body: 'Segera bersiap, 10 menit lagi janji temu dengan $clientName.',
-        scheduledDate: h10m,
+        title: '🔔 Janji Temu 15 Menit Lagi!',
+        body: 'Segera bersiap, 15 menit lagi janji temu dengan $clientName.',
+        scheduledDate: h15m,
         isRing: true,
-        payloadData: {...basePayload, 'subtitle': '10 menit lagi'},
+        payloadData: {...basePayload, 'subtitle': '15 menit lagi'},
       );
     }
 
@@ -255,8 +335,7 @@ class NotificationService {
       await scheduleDeadlineNotification(
         id: baseId + 4,
         title: '🔔 Janji Temu Dimulai!',
-        body:
-            'Janji temu dengan $clientName pada $tanggal jam $jamMenit. $message',
+        body: 'Janji temu dengan $clientName pada $tanggal jam $jamMenit. $message',
         scheduledDate: appointmentTime,
         isRing: true,
         payloadData: {...basePayload, 'subtitle': 'Sekarang, $jamMenit'},
@@ -278,18 +357,11 @@ class NotificationService {
     const daysBeforeMilestones = [14, 7, 3, 1];
 
     for (final h in daysBeforeMilestones) {
-      final notifDate = DateTime(
-        deadline.year,
-        deadline.month,
-        deadline.day - h,
-        8,
-        0,
-      );
+      final notifDate = DateTime(deadline.year, deadline.month, deadline.day - h, 8, 0);
       await scheduleDeadlineNotification(
         id: _makeId(docId, 'd$h'),
         title: '📌 Deadline Mendekat',
-        body:
-            'H-$h: $documentType milik $clientName harus selesai (deadline jam $jamMenitDeadline)',
+        body: 'H-$h: $documentType milik $clientName harus selesai (deadline jam $jamMenitDeadline)',
         scheduledDate: notifDate,
         isRing: false,
         payloadData: {
@@ -304,8 +376,7 @@ class NotificationService {
     await scheduleDeadlineNotification(
       id: _makeId(docId, 'd0'),
       title: '⏰🔔 Deadline Hari Ini!',
-      body:
-          'Deadline HARI INI jam $jamMenitDeadline: $documentType - $clientName',
+      body: 'Deadline HARI INI jam $jamMenitDeadline: $documentType - $clientName',
       scheduledDate: deadline,
       isRing: true,
       payloadData: {
@@ -331,17 +402,17 @@ class NotificationService {
       },
     );
 
-    final h5detik = deadline.subtract(const Duration(seconds: 5));
+    final h15m = deadline.subtract(const Duration(minutes: 15));
     await scheduleDeadlineNotification(
-      id: _makeId(docId, '5detik'),
-      title: '🔔 Deadline 5 Detik Lagi!',
-      body: '5 detik lagi deadline: $documentType - $clientName',
-      scheduledDate: h5detik,
+      id: _makeId(docId, '15menit'),
+      title: '🔔 Deadline 15 Menit Lagi!',
+      body: '15 menit lagi deadline: $documentType - $clientName',
+      scheduledDate: h15m,
       isRing: true,
       payloadData: {
         'clientName': clientName,
         'location': documentType,
-        'subtitle': '5 detik lagi',
+        'subtitle': '15 menit lagi',
         'scheduledDate': deadline.toIso8601String(),
       },
     );
@@ -349,17 +420,19 @@ class NotificationService {
 
   Future<void> cancelForDocument(int docId) async {
     for (final h in [14, 7, 3, 1, 0]) {
-      await _plugin.cancel(_makeId(docId, 'd$h'));
+      await _batalkan(_makeId(docId, 'd$h'));
     }
-    await _plugin.cancel(_makeId(docId, '1jam'));
-    await _plugin.cancel(_makeId(docId, '5detik'));
+    await _batalkan(_makeId(docId, '1jam'));
+    await _batalkan(_makeId(docId, '15menit'));
+    // Sisa pengingat 5 detik versi lama, supaya ikut terhapus.
+    await _batalkan(_makeId(docId, '5detik'));
   }
 
   Future<void> cancelAppointmentReminders(int baseId) async {
-    await _plugin.cancel(baseId + 1);
-    await _plugin.cancel(baseId + 2);
-    await _plugin.cancel(baseId + 3);
-    await _plugin.cancel(baseId + 4);
+    await _batalkan(baseId + 1);
+    await _batalkan(baseId + 2);
+    await _batalkan(baseId + 3);
+    await _batalkan(baseId + 4);
   }
 
   Future<List<PendingNotificationRequest>> getPendingNotifications() async {
@@ -373,15 +446,11 @@ class NotificationService {
   }
 
   Future<bool?> canScheduleExactAlarms() async {
-    final android = _plugin
-        .resolvePlatformSpecificImplementation<
-          AndroidFlutterLocalNotificationsPlugin
-        >();
+    final android = _plugin.resolvePlatformSpecificImplementation<AndroidFlutterLocalNotificationsPlugin>();
     final canSchedule = await android?.canScheduleExactNotifications();
     debugPrint('Can schedule exact alarms: $canSchedule');
     return canSchedule;
   }
 
-  int _makeId(int docId, String suffix) =>
-      ('$docId-$suffix').hashCode & 0x7fffffff;
+  int _makeId(int docId, String suffix) => ('$docId-$suffix').hashCode & 0x7fffffff;
 }
