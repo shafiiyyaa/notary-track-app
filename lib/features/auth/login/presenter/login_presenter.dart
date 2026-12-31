@@ -9,7 +9,10 @@ class LoginPresenter {
   LoginPresenter(this._view);
 
   // Versi uji coba: cukup username. Kalau belum ada, otomatis didaftarkan.
-  Future<void> performLogin({required String identifier}) async {
+  Future<void> performLogin({
+    required String role,
+    required String identifier,
+  }) async {
     if (identifier.isEmpty) {
       _view.onLoginError("Username tidak boleh kosong!");
       return;
@@ -17,20 +20,29 @@ class LoginPresenter {
 
     _view.showLoading();
     try {
+      final table = role == 'Staff' ? 'staff' : 'clients';
       final username = identifier.toLowerCase();
       final displayName =
           identifier[0].toUpperCase() + identifier.substring(1);
 
+      // Klien dicari dari nama yang dibuat Staff, Staff dari username.
       final found = await _supabase
-          .from('staff')
+          .from(table)
           .select('id, name')
-          .eq('username', username)
+          .ilike(role == 'Klien' ? 'name' : 'username', identifier)
           .limit(1);
+
+      // Akun klien hanya boleh dibuat oleh Staff
+      if (role == 'Klien' && found.isEmpty) {
+        _view.hideLoading();
+        _view.onLoginError("Klien belum terdaftar. Minta Staff menambahkan dulu.");
+        return;
+      }
 
       final user = found.isNotEmpty
           ? found.first
           : await _supabase
-              .from('staff')
+              .from(table)
               .insert({
                 'name': displayName,
                 'username': username,
@@ -42,10 +54,10 @@ class LoginPresenter {
       final prefs = await SharedPreferences.getInstance();
       await prefs.setString('user_id', user['id'].toString());
       await prefs.setString('user_name', user['name'] ?? displayName);
-      await prefs.setString('user_role', 'Staff');
+      await prefs.setString('user_role', role);
 
       _view.hideLoading();
-      _view.onLoginSuccess('Staff');
+      _view.onLoginSuccess(role);
     } catch (e) {
       _view.hideLoading();
       _view.onLoginError(e.toString());

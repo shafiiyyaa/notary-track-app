@@ -234,8 +234,8 @@ class PicScreenState extends State<PicScreen> implements PicClientViewContract {
                 Navigator.pop(dialogContext);
                 _presenter.createClient(
                   name: nameController.text,
-                  // diisi otomatis, klien tidak perlu akun
-                  username: 'klien_${DateTime.now().millisecondsSinceEpoch}',
+                  // klien login pakai namanya sebagai username
+                  username: nameController.text.trim().toLowerCase(),
                   password: 'ujicoba',
                 );
               },

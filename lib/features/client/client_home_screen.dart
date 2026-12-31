@@ -17,7 +17,6 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
   final SupabaseClient _supabase = Supabase.instance.client;
   List<Map<String, dynamic>> _myDocuments = [];
   bool _isLoading = true;
-  bool _isRefreshing = false;
   final _rupiah = NumberFormat.currency(
     locale: 'id_ID',
     symbol: 'Rp ',
@@ -85,13 +84,6 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
     }
   }
 
-  Future<void> _handleRefresh() async {
-    setState(() => _isRefreshing = true);
-    await _fetchMyDocuments();
-    await Future.delayed(const Duration(milliseconds: 500));
-    if (mounted) setState(() => _isRefreshing = false);
-  }
-
   DateTime _parseTz(dynamic input) {
     if (input == null) return DateTime.now();
     String str = input.toString();
@@ -115,74 +107,6 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
     } catch (e) {
       return str;
     }
-  }
-
-  Widget _buildHeader(BuildContext context) {
-    final today = DateFormat('dd/MM/yyyy').format(DateTime.now());
-    return Container(
-      width: double.infinity,
-      padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 16),
-      color: Theme.of(context).colorScheme.primary,
-      child: Row(
-        children: [
-          SizedBox(
-            width: 42,
-            height: 42,
-            child: Image.asset(
-              "assets/images/logo notaris.png",
-              fit: BoxFit.contain,
-            ),
-          ),
-          const SizedBox(width: 12),
-          Expanded(
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.start,
-              children: [
-                Text(
-                  "SAPTADI SETYA NUGRAHA, S.H., M.M., M.Kn.",
-                  style: GoogleFonts.comfortaa(
-                    fontSize: 14,
-                    fontWeight: FontWeight.bold,
-                    color: Colors.white,
-                  ),
-                ),
-                const SizedBox(height: 3),
-                Text(
-                  "Monitoring Dokumen Saya — $today",
-                  style: const TextStyle(fontSize: 10, color: Colors.white70),
-                ),
-              ],
-            ),
-          ),
-          Container(
-            width: 34,
-            height: 34,
-            decoration: const BoxDecoration(
-              color: Colors.white,
-              shape: BoxShape.circle,
-            ),
-            child: IconButton(
-              padding: EdgeInsets.zero,
-              onPressed: _isRefreshing ? null : _handleRefresh,
-              icon: _isRefreshing
-                  ? SizedBox(
-                      width: 16,
-                      height: 16,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2,
-                        color: Theme.of(context).colorScheme.primary,
-                      ),
-                    )
-                  : Icon(
-                      Icons.refresh,
-                      size: 18,
-                      color: Theme.of(context).colorScheme.primary,
-                    ),
-            ),
-          ),
-        ],
-      ),
-    );
   }
 
   @override
@@ -222,12 +146,11 @@ class _ClientHomeScreenState extends State<ClientHomeScreen> {
       body: SafeArea(
         child: Column(
           children: [
-            _buildHeader(context),
             Expanded(
               child: _isLoading
                   ? const Center(child: CircularProgressIndicator())
                   : RefreshIndicator(
-                      onRefresh: _handleRefresh,
+                      onRefresh: _fetchMyDocuments,
                       child: SingleChildScrollView(
                         padding: const EdgeInsets.all(20.0),
                         child: Column(

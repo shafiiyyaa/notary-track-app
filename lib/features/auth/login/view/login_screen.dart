@@ -4,6 +4,7 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../dashboard/main_navigation.dart';
 import '../presenter/login_presenter.dart';
 import '../view/login_view.dart';
+import '../../../client/client_navigation.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -17,6 +18,7 @@ class _LoginScreenState extends State<LoginScreen>
   final _identifierController = TextEditingController();
 
   bool _isLoading = false;
+  String _selectedRole = 'Staff';
 
   late LoginPresenter _presenter;
 
@@ -49,7 +51,12 @@ class _LoginScreenState extends State<LoginScreen>
 
   @override
   void onLoginSuccess(String role) {
-    Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const MainNavigation()));
+    Navigator.pushReplacement(
+      context,
+      MaterialPageRoute(
+        builder: (_) => role == 'Klien' ? const ClientNavigation() : const MainNavigation(),
+      ),
+    );
   }
 
   @override
@@ -87,6 +94,9 @@ class _LoginScreenState extends State<LoginScreen>
                 ),
                 child: Column(
                   children: [
+                    _roleToggle(context),
+                    const SizedBox(height: 24),
+
                     _buildFieldLabel(context, identifierLabel),
                     TextField(
                       controller: _identifierController,
@@ -111,6 +121,7 @@ class _LoginScreenState extends State<LoginScreen>
                             ? null
                             : () {
                                 _presenter.performLogin(
+                                  role: _selectedRole,
                                   identifier: _identifierController.text.trim(),
                                 );
                               },
@@ -125,8 +136,65 @@ class _LoginScreenState extends State<LoginScreen>
                                 style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold)),
                       ),
                     ),
+                    if (_selectedRole == 'Klien') ...[
+                      const SizedBox(height: 20),
+                      Text(
+                        "Belum terdaftar?\nSilakan hubungi Staff untuk pembuatan akun terlebih dahulu.",
+                        textAlign: TextAlign.center,
+                        style: TextStyle(fontSize: 12, color: Theme.of(context).textTheme.bodyMedium?.color?.withValues(alpha: 0.6)),
+                      ),
+                    ],
                   ],
                 ),
+              ),
+            ),
+          ],
+        ),
+      ),
+    );
+  }
+
+  Widget _roleToggle(BuildContext context) {
+    final primary = Theme.of(context).colorScheme.primary;
+    return Container(
+      width: 240,
+      padding: const EdgeInsets.all(4),
+      decoration: BoxDecoration(
+        color: Theme.of(context).cardColor,
+        borderRadius: BorderRadius.circular(30),
+        border: Border.all(color: Theme.of(context).dividerColor),
+      ),
+      child: Row(
+        children: [
+          Expanded(child: _roleOption(context, 'Staff', Icons.badge_outlined, primary)),
+          Expanded(child: _roleOption(context, 'Klien', Icons.person_outline, primary)),
+        ],
+      ),
+    );
+  }
+
+  Widget _roleOption(BuildContext context, String role, IconData icon, Color primary) {
+    final isActive = _selectedRole == role;
+    return GestureDetector(
+      onTap: () => setState(() => _selectedRole = role),
+      child: AnimatedContainer(
+        duration: const Duration(milliseconds: 200),
+        padding: const EdgeInsets.symmetric(vertical: 10),
+        decoration: BoxDecoration(
+          color: isActive ? primary : Colors.transparent,
+          borderRadius: BorderRadius.circular(30),
+        ),
+        child: Row(
+          mainAxisAlignment: MainAxisAlignment.center,
+          children: [
+            Icon(icon, size: 15, color: isActive ? Colors.white : Colors.grey),
+            const SizedBox(width: 6),
+            Text(
+              role,
+              style: TextStyle(
+                color: isActive ? Colors.white : Colors.grey,
+                fontWeight: FontWeight.bold,
+                fontSize: 13,
               ),
             ),
           ],
