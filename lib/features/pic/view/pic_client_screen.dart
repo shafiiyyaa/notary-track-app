@@ -209,93 +209,8 @@ class PicScreenState extends State<PicScreen> implements PicClientViewContract {
 
   void _resetFilter() => setState(() => _filterMode = 'Semua');
 
-  void _showStaffFormDialog({StaffModel? existing}) {
-    final nameController = TextEditingController(text: existing?.name ?? '');
-    final usernameController = TextEditingController(text: existing?.username ?? '');
-    final passwordController = TextEditingController(text: existing?.password ?? '');
-    final isEdit = existing != null;
-
-    showDialog(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          title: Text(isEdit ? 'Edit Staff' : 'Tambah Staff'),
-          content: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              TextField(
-                controller: nameController,
-                autofocus: true,
-                decoration: const InputDecoration(labelText: 'Nama Staff', border: OutlineInputBorder()),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: usernameController,
-                decoration: const InputDecoration(labelText: 'Username', border: OutlineInputBorder()),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: passwordController,
-                obscureText: true,
-                decoration: const InputDecoration(labelText: 'Password (min. 6 karakter)', border: OutlineInputBorder()),
-              ),
-            ],
-          ),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Batal')),
-            TextButton(
-              onPressed: () {
-                Navigator.pop(dialogContext);
-                if (isEdit) {
-                  _presenter.updateStaff(
-                    id: existing.id,
-                    name: nameController.text,
-                    username: usernameController.text,
-                    password: passwordController.text,
-                  );
-                } else {
-                  _presenter.addStaff(
-                    name: nameController.text,
-                    username: usernameController.text,
-                    password: passwordController.text,
-                  );
-                }
-              },
-              child: const Text('Simpan'),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
-  void _confirmDeleteStaff(StaffModel staff) {
-    showDialog(
-      context: context,
-      builder: (dialogContext) {
-        return AlertDialog(
-          title: const Text('Hapus Staff?'),
-          content: Text('Akun staff "${staff.name}" akan dihapus. Tindakan ini tidak bisa dibatalkan.'),
-          actions: [
-            TextButton(onPressed: () => Navigator.pop(dialogContext), child: const Text('Batal')),
-            TextButton(
-              onPressed: () {
-                Navigator.pop(dialogContext);
-                _presenter.deleteStaff(staff.id);
-              },
-              style: TextButton.styleFrom(foregroundColor: Colors.red),
-              child: const Text('Hapus'),
-            ),
-          ],
-        );
-      },
-    );
-  }
-
   void _showClientFormDialog() {
     final nameController = TextEditingController();
-    final usernameController = TextEditingController();
-    final passwordController = TextEditingController();
 
     showDialog(
       context: context,
@@ -310,17 +225,6 @@ class PicScreenState extends State<PicScreen> implements PicClientViewContract {
                 autofocus: true,
                 decoration: const InputDecoration(labelText: 'Nama Klien', border: OutlineInputBorder()),
               ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: usernameController,
-                decoration: const InputDecoration(labelText: 'Username', border: OutlineInputBorder()),
-              ),
-              const SizedBox(height: 10),
-              TextField(
-                controller: passwordController,
-                obscureText: true,
-                decoration: const InputDecoration(labelText: 'Password (min. 6 karakter)', border: OutlineInputBorder()),
-              ),
             ],
           ),
           actions: [
@@ -330,8 +234,9 @@ class PicScreenState extends State<PicScreen> implements PicClientViewContract {
                 Navigator.pop(dialogContext);
                 _presenter.createClient(
                   name: nameController.text,
-                  username: usernameController.text,
-                  password: passwordController.text,
+                  // diisi otomatis, klien tidak perlu akun
+                  username: 'klien_${DateTime.now().millisecondsSinceEpoch}',
+                  password: 'ujicoba',
                 );
               },
               child: const Text('Simpan'),
@@ -365,115 +270,6 @@ class PicScreenState extends State<PicScreen> implements PicClientViewContract {
     );
   }
 
-  void _showAddMenu() {
-    showModalBottomSheet(
-      context: context,
-      builder: (sheetContext) {
-        return SafeArea(
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              ListTile(
-                leading: const Icon(Icons.badge_outlined),
-                title: const Text('Tambah Staff'),
-                onTap: () {
-                  Navigator.pop(sheetContext);
-                  _showStaffFormDialog();
-                },
-              ),
-              ListTile(
-                leading: const Icon(Icons.person_add_alt_outlined),
-                title: const Text('Tambah Klien'),
-                onTap: () {
-                  Navigator.pop(sheetContext);
-                  _showClientFormDialog();
-                },
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  void _showCredentialSheet(String name, String username, String password) {
-    showModalBottomSheet(
-      context: context,
-      backgroundColor: Theme.of(context).scaffoldBackgroundColor,
-      shape: const RoundedRectangleBorder(
-        borderRadius: BorderRadius.vertical(top: Radius.circular(24)),
-      ),
-      builder: (context) {
-        return Padding(
-          padding: const EdgeInsets.fromLTRB(24, 16, 24, 32),
-          child: Column(
-            mainAxisSize: MainAxisSize.min,
-            crossAxisAlignment: CrossAxisAlignment.start,
-            children: [
-              Center(
-                child: Container(
-                  width: 40,
-                  height: 4,
-                  margin: const EdgeInsets.only(bottom: 20),
-                  decoration: BoxDecoration(
-                    color: Colors.grey[400],
-                    borderRadius: BorderRadius.circular(2),
-                  ),
-                ),
-              ),
-              Text(
-                'Detail Akun',
-                style: GoogleFonts.comfortaa(
-                  fontSize: 20,
-                  fontWeight: FontWeight.bold,
-                  color: Theme.of(context).textTheme.titleLarge?.color,
-                ),
-              ),
-              const SizedBox(height: 4),
-              Text(
-                'Berikut adalah data akun untuk $name. Data ini tidak dapat diubah.',
-                style: TextStyle(
-                  fontSize: 12,
-                  color: Theme.of(context).textTheme.bodyMedium?.color?.withValues(alpha: 0.6),
-                ),
-              ),
-              const SizedBox(height: 24),
-              _buildCredentialRow('Nama', name),
-              const Divider(height: 24),
-              _buildCredentialRow('Username', username),
-              const Divider(height: 24),
-              _buildCredentialRow('Password', password),
-              const SizedBox(height: 32),
-              SizedBox(
-                width: double.infinity,
-                child: ElevatedButton(
-                  style: ElevatedButton.styleFrom(
-                    backgroundColor: Theme.of(context).colorScheme.primary,
-                    foregroundColor: Colors.white,
-                    padding: const EdgeInsets.symmetric(vertical: 14),
-                    shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-                  ),
-                  onPressed: () => Navigator.pop(context),
-                  child: const Text('Tutup'),
-                ),
-              ),
-            ],
-          ),
-        );
-      },
-    );
-  }
-
-  Widget _buildCredentialRow(String title, String value) {
-    return Row(
-      mainAxisAlignment: MainAxisAlignment.spaceBetween,
-      children: [
-        Text(title, style: const TextStyle(fontWeight: FontWeight.bold, color: Colors.black54)),
-        Text(value, style: const TextStyle(fontSize: 16, fontWeight: FontWeight.w500)),
-      ],
-    );
-  }
-
   @override
   Widget build(BuildContext context) {
     final staff = _filteredStaff;
@@ -497,7 +293,7 @@ class PicScreenState extends State<PicScreen> implements PicClientViewContract {
               ),
               const SizedBox(height: 6),
               Text(
-                'Kelola daftar Staff dan akun klien yang terdaftar.',
+                'Kelola daftar Staff dan klien yang terdaftar.',
                 style: TextStyle(fontSize: 12, color: Theme.of(context).textTheme.bodyMedium?.color?.withValues(alpha: 0.6)),
               ),
               const SizedBox(height: 16),
@@ -594,7 +390,7 @@ class PicScreenState extends State<PicScreen> implements PicClientViewContract {
         ),
       ),
       floatingActionButton: FloatingActionButton(
-        onPressed: _showAddMenu,
+        onPressed: _showClientFormDialog,
         backgroundColor: Theme.of(context).colorScheme.primary,
         child: const Icon(Icons.add, color: Colors.white),
       ),
@@ -621,7 +417,6 @@ class PicScreenState extends State<PicScreen> implements PicClientViewContract {
         : '?';
 
     return GestureDetector(
-      onTap: () => _showCredentialSheet(staff.name, staff.username, staff.password),
       child: Container(
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.all(14),
@@ -650,14 +445,6 @@ class PicScreenState extends State<PicScreen> implements PicClientViewContract {
                 ],
               ),
             ),
-            IconButton(
-              onPressed: () => _showStaffFormDialog(existing: staff),
-              icon: Icon(Icons.edit_outlined, size: 20, color: Theme.of(context).colorScheme.primary),
-            ),
-            IconButton(
-              onPressed: () => _confirmDeleteStaff(staff),
-              icon: const Icon(Icons.delete_outline, size: 20, color: Colors.red),
-            ),
           ],
         ),
       ),
@@ -670,7 +457,6 @@ class PicScreenState extends State<PicScreen> implements PicClientViewContract {
         : '?';
 
     return GestureDetector(
-      onTap: () => _showCredentialSheet(client.name, client.username, client.password),
       child: Container(
         margin: const EdgeInsets.only(bottom: 12),
         padding: const EdgeInsets.all(14),

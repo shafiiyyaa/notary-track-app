@@ -4,7 +4,6 @@ import 'package:shared_preferences/shared_preferences.dart';
 import '../../../dashboard/main_navigation.dart';
 import '../presenter/login_presenter.dart';
 import '../view/login_view.dart';
-import '../../../client/client_navigation.dart';
 
 class LoginScreen extends StatefulWidget {
   const LoginScreen({super.key});
@@ -16,11 +15,8 @@ class LoginScreen extends StatefulWidget {
 class _LoginScreenState extends State<LoginScreen>
     implements LoginViewContract {
   final _identifierController = TextEditingController();
-  final _passwordController = TextEditingController();
 
-  bool _obscureText = true;
   bool _isLoading = false;
-  String _selectedRole = 'Staff';
 
   late LoginPresenter _presenter;
 
@@ -35,18 +31,13 @@ class _LoginScreenState extends State<LoginScreen>
     final prefs = await SharedPreferences.getInstance();
     final role = prefs.getString('user_role');
     if (role != null && mounted) {
-      if (role == 'Staff') {
-        Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const MainNavigation()));
-      } else if (role == 'Klien') {
-        Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const ClientNavigation()));
-      }
+      onLoginSuccess(role);
     }
   }
 
   @override
   void dispose() {
     _identifierController.dispose();
-    _passwordController.dispose();
     super.dispose();
   }
 
@@ -58,11 +49,7 @@ class _LoginScreenState extends State<LoginScreen>
 
   @override
   void onLoginSuccess(String role) {
-    if (role == 'Staff') {
-      Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const MainNavigation()));
-    } else {
-      Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const ClientNavigation()));
-    }
+    Navigator.pushReplacement(context, MaterialPageRoute(builder: (_) => const MainNavigation()));
   }
 
   @override
@@ -100,9 +87,6 @@ class _LoginScreenState extends State<LoginScreen>
                 ),
                 child: Column(
                   children: [
-                    _roleToggle(context),
-                    const SizedBox(height: 24),
-
                     _buildFieldLabel(context, identifierLabel),
                     TextField(
                       controller: _identifierController,
@@ -119,26 +103,6 @@ class _LoginScreenState extends State<LoginScreen>
                     ),
                     const SizedBox(height: 18),
 
-                    _buildFieldLabel(context, "Kata Sandi"),
-                    TextField(
-                      controller: _passwordController,
-                      obscureText: _obscureText,
-                      decoration: InputDecoration(
-                        prefixIcon: const Icon(Icons.lock_outline),
-                        suffixIcon: IconButton(
-                          icon: Icon(_obscureText ? Icons.visibility_off : Icons.visibility),
-                          onPressed: () => setState(() => _obscureText = !_obscureText),
-                        ),
-                        filled: true,
-                        fillColor: Theme.of(context).cardColor,
-                        border: OutlineInputBorder(
-                          borderRadius: BorderRadius.circular(16),
-                          borderSide: BorderSide.none,
-                        ),
-                      ),
-                    ),
-                    const SizedBox(height: 32),
-
                     SizedBox(
                       width: double.infinity,
                       height: 56,
@@ -147,9 +111,7 @@ class _LoginScreenState extends State<LoginScreen>
                             ? null
                             : () {
                                 _presenter.performLogin(
-                                  role: _selectedRole,
                                   identifier: _identifierController.text.trim(),
-                                  password: _passwordController.text.trim(),
                                 );
                               },
                         style: ElevatedButton.styleFrom(
@@ -163,64 +125,8 @@ class _LoginScreenState extends State<LoginScreen>
                                 style: TextStyle(color: Colors.white, fontSize: 17, fontWeight: FontWeight.bold)),
                       ),
                     ),
-                    const SizedBox(height: 20),
-
-                    Text(
-                      "Belum punya akun?\nHubungi Notaris untuk pembuatan akun baru.",
-                      textAlign: TextAlign.center,
-                      style: TextStyle(fontSize: 12, color: Theme.of(context).textTheme.bodyMedium?.color?.withValues(alpha: 0.6)),
-                    ),
                   ],
                 ),
-              ),
-            ),
-          ],
-        ),
-      ),
-    );
-  }
-
-  Widget _roleToggle(BuildContext context) {
-    final primary = Theme.of(context).colorScheme.primary;
-    return Container(
-      width: 240,
-      padding: const EdgeInsets.all(4),
-      decoration: BoxDecoration(
-        color: Theme.of(context).cardColor,
-        borderRadius: BorderRadius.circular(30),
-        border: Border.all(color: Theme.of(context).dividerColor),
-      ),
-      child: Row(
-        children: [
-          Expanded(child: _roleOption(context, 'Staff', Icons.badge_outlined, primary)),
-          Expanded(child: _roleOption(context, 'Klien', Icons.person_outline, primary)),
-        ],
-      ),
-    );
-  }
-
-  Widget _roleOption(BuildContext context, String role, IconData icon, Color primary) {
-    final isActive = _selectedRole == role;
-    return GestureDetector(
-      onTap: () => setState(() => _selectedRole = role),
-      child: AnimatedContainer(
-        duration: const Duration(milliseconds: 200),
-        padding: const EdgeInsets.symmetric(vertical: 10),
-        decoration: BoxDecoration(
-          color: isActive ? primary : Colors.transparent,
-          borderRadius: BorderRadius.circular(30),
-        ),
-        child: Row(
-          mainAxisAlignment: MainAxisAlignment.center,
-          children: [
-            Icon(icon, size: 15, color: isActive ? Colors.white : Colors.grey),
-            const SizedBox(width: 6),
-            Text(
-              role,
-              style: TextStyle(
-                color: isActive ? Colors.white : Colors.grey,
-                fontWeight: FontWeight.bold,
-                fontSize: 13,
               ),
             ),
           ],

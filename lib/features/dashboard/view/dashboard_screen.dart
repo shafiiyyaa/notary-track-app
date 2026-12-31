@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:fl_chart/fl_chart.dart';
 import 'package:google_fonts/google_fonts.dart';
 import 'package:intl/intl.dart';
+import 'package:shared_preferences/shared_preferences.dart';
 import '../../../../constants/constants.dart';
 import '../model/dashboard_model.dart';
 import '../presenter/dashboard_presenter.dart';
@@ -17,6 +18,7 @@ class HomeScreen extends StatefulWidget {
 class HomeScreenState extends State<HomeScreen> implements HomeViewContract {
   late HomePresenter _presenter;
   DashboardSummary? _summary;
+  String _userName = '';
   List<PriorityDeadlineItem> _mendekati = [];
   List<PriorityDeadlineItem> _terlambatList = [];
   List<UnpaidItem> _belumLunasList = [];
@@ -31,6 +33,13 @@ class HomeScreenState extends State<HomeScreen> implements HomeViewContract {
     super.initState();
     _presenter = HomePresenter(this);
     _loadData();
+    _loadUserName();
+  }
+
+  Future<void> _loadUserName() async {
+    final prefs = await SharedPreferences.getInstance();
+    if (!mounted) return;
+    setState(() => _userName = prefs.getString('user_name') ?? '');
   }
 
   void _loadData() {
@@ -79,6 +88,15 @@ class HomeScreenState extends State<HomeScreen> implements HomeViewContract {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
+                      Text(
+                        "Hai, $_userName!",
+                        style: GoogleFonts.comfortaa(
+                          fontSize: 20,
+                          fontWeight: FontWeight.bold,
+                          color: Theme.of(context).textTheme.titleLarge?.color,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
                       isWide
                           ? _buildWideLayout(context, summary)
                           : _buildNarrowLayout(context, summary),

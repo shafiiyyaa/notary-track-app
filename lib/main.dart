@@ -18,6 +18,7 @@ void main() async {
     // ignore: deprecated_member_use
     anonKey:
         'eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6ImJ3bWl4c2R5cW1ya2RieGFsenlyIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODAzODYyMzIsImV4cCI6MjA5NTk2MjIzMn0.ZVm6ZEDlN2tooY1x2NGhZGnA3_uqGVwcu7arcz0Fm0Y',
+   postgrestOptions: const PostgrestClientOptions(schema: 'ujicoba'),
   );
 
   // Inisialisasi notifikasi (timezone, permission, plugin).

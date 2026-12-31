@@ -8,42 +8,44 @@ class LoginPresenter {
 
   LoginPresenter(this._view);
 
-  Future<void> performLogin({
-    required String role,
-    required String identifier,
-    required String password,
-  }) async {
-    if (identifier.isEmpty || password.isEmpty) {
-      _view.onLoginError("Username dan password tidak boleh kosong!");
+  // Versi uji coba: cukup username. Kalau belum ada, otomatis didaftarkan.
+  Future<void> performLogin({required String identifier}) async {
+    if (identifier.isEmpty) {
+      _view.onLoginError("Username tidak boleh kosong!");
       return;
     }
 
     _view.showLoading();
     try {
-      String tableName = role == 'Staff' ? 'staff' : 'clients';
+      final username = identifier.toLowerCase();
+      final displayName =
+          identifier[0].toUpperCase() + identifier.substring(1);
 
-      final response = await _supabase
-          .from(tableName)
+      final found = await _supabase
+          .from('staff')
           .select('id, name')
-          .eq('username', identifier)
-          .eq('password', password)
-          .maybeSingle();
+          .eq('username', username)
+          .limit(1);
+
+      final user = found.isNotEmpty
+          ? found.first
+          : await _supabase
+              .from('staff')
+              .insert({
+                'name': displayName,
+                'username': username,
+                'password': '-', // hanya pengisi kolom, tidak dipakai
+              })
+              .select('id, name')
+              .single();
+
+      final prefs = await SharedPreferences.getInstance();
+      await prefs.setString('user_id', user['id'].toString());
+      await prefs.setString('user_name', user['name'] ?? displayName);
+      await prefs.setString('user_role', 'Staff');
 
       _view.hideLoading();
-      
-      if (response != null) {
-        final userId = response['id'].toString();
-        final userName = response['name'] ?? 'User';
-
-        final prefs = await SharedPreferences.getInstance();
-        await prefs.setString('user_id', userId);
-        await prefs.setString('user_name', userName);
-        await prefs.setString('user_role', role);
-        
-        _view.onLoginSuccess(role);
-      } else {
-        _view.onLoginError("Username atau password salah!");
-      }
+      _view.onLoginSuccess('Staff');
     } catch (e) {
       _view.hideLoading();
       _view.onLoginError(e.toString());
